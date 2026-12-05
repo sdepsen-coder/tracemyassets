@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { AuthGate } from "@/components/AuthGate";
-import { LandingPage } from "@/components/landing/LandingPage";
 import { JsonLd } from "@/components/JsonLd";
+import { StoryPage } from "@/components/story/StoryPage";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -43,7 +43,7 @@ export default function HomePage() {
   return (
     <>
       <JsonLd data={STRUCTURED_DATA} />
-      <AuthGate landing={<LandingPage />} />
+      <AuthGate landing={<StoryPage />} />
     </>
   );
 }

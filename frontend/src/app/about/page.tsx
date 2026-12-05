@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AuthGate } from "@/components/AuthGate";
-import { LandingPage } from "@/components/landing/LandingPage";
+import { StoryPage } from "@/components/story/StoryPage";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -19,8 +19,8 @@ export const metadata: Metadata = {
  */
 export default function AboutPage() {
   return (
-    <AuthGate landing={<LandingPage />}>
-      <LandingPage />
+    <AuthGate landing={<StoryPage />}>
+      <StoryPage />
     </AuthGate>
   );
 }
