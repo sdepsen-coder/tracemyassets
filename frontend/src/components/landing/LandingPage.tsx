@@ -24,7 +24,7 @@ import {
   ShopsVisual,
 } from "./Visuals";
 
-const SOURCES = [
+export const SOURCES = [
   {
     icon: "travel_explore",
     title: "Standard scan",
@@ -42,7 +42,7 @@ const SOURCES = [
   },
 ];
 
-const STEPS = [
+export const STEPS = [
   {
     number: "01",
     icon: "add_photo_alternate",
@@ -66,7 +66,7 @@ const STEPS = [
   },
 ];
 
-const FAQ = [
+export const FAQ = [
   {
     question: "How does the invisible watermark work without ruining my artwork?",
     answer:
