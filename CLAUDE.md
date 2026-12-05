@@ -38,6 +38,18 @@ sole trader). Live at https://tracemyassets.com. Payments run on Paddle
   `supportive-warmth`. Backups need Railway Pro; until then take a manual
   `pg_dump` before risky changes.
 
+## Look and feel
+- Cyber dark theme (dark is the default, `.light` switches it): colours are
+  CSS variables in `frontend/src/app/globals.css`; text and headings Plus
+  Jakarta Sans, labels JetBrains Mono. Use the variables, not hex codes.
+- Public pages share `SiteHeader` (with the phone menu) and `SiteFooter`.
+- The icon font is served from our own domain
+  (`frontend/public/fonts`). After using a new icon run
+  `node scripts/icons.mjs --fetch` in `frontend/` and commit the two font
+  files; the build fails if the font lacks an icon. Nothing may load from
+  Google or another third party before the visitor accepts the cookie banner
+  (the Privacy Policy promises this).
+
 ## Commands
 - Backend tests (from `backend/`): `python -m pytest tests -q`
   (needs the packages in `requirements.txt`).
@@ -47,25 +59,41 @@ sole trader). Live at https://tracemyassets.com. Payments run on Paddle
 
 ## Git
 - Work on a branch, not `main`. Small commits, English messages.
-- The owner merges and pushes. `.claude/settings.json` denies `git push`
-  on purpose and pre-approves tests, `tsc`, `next build`, `git add` and
-  `git commit`. Personal overrides go in `.claude/settings.local.json`
+- The owner merges. Push a work branch only when the owner asks (the push
+  ban in `.claude/settings.json` was lifted on 2026-11-15); never push to
+  `main`. The settings pre-approve tests, `tsc`, `next build`, `git add`
+  and `git commit`. Personal overrides go in `.claude/settings.local.json`
   (git-ignored).
 - Older work was delivered as numbered patch files (`0001`…`0047`, now in
   the git-ignored `archive/` folder) because the cloud session could not
-  push. Next free number: 0049.
+  push. Next free number: 0050.
 
 ## What to work on next
 See `docs/next-steps.md` (agreed plan, launch blockers and the copy and
 honesty work).
 
 ## Domain rules worth knowing
-- Plans: Free $0 (3 artworks, 5 manual Standard scans a month, source links
-  hidden, 3 welcome Deep-scan credits once), Pro $12.99/mo or $120/yr (up to
-  40 artworks, 10 credits a month), Extra $29.99/mo or $240/yr (up to 100
-  artworks, 40 credits a month). Monthly plan credits do not carry over.
+- Plans: Free $0 (automatic monitoring for 3 artworks, 10 manual Standard
+  scans a month, source links hidden, 5 welcome Deep-scan credits once), Pro
+  $12.99/mo or $120/yr (monitoring for 40 artworks, 40 manual Standard scans,
+  15 Deep credits a month), Extra $29.99/mo or $240/yr (monitoring for 100
+  artworks, 100 manual Standard scans, 50 Deep credits a month). The artwork
+  limit counts artworks with automatic monitoring on, not uploads; manual
+  scans and Deep credits belong to the account and work on any artwork.
+  Monthly plan credits do not carry over. Raised on 2026-11-16 (Standard /
+  Deep was 5/3, 30/10, 100/40); prices unchanged, so no Paddle change.
 - Credit packs (one-time, never expire, spent after plan credits): 10 for
   $4.99, 25 for $9.99, 60 for $19.99.
+- Each finished scan keeps why its candidates did or did not become matches
+  (counts only, no addresses) in `scan_diagnostics`; the admin shows it under
+  each artwork. Scans from before 2026-11-16 and failed scans have none.
+- Feedback reward: written feedback of 60+ characters earns 2 Deep credits
+  once per account (ledger reason `feedback`), only after a finished scan.
+  It must never depend on what the feedback says (no sentiment check, no
+  public-review condition): rewarded reviews are restricted in the UK and US.
+  Public reviews and quotes are asked for separately, with permission and no
+  reward. Every new ledger reason must also be added to `CreditEntryRead` in
+  `endpoints/credits.py` (a test covers it), or that user's balance 500s.
 - Credits are an append-only ledger (`CreditEntry`). A Deep scan costs 1
   credit and is refunded if the search could not run.
 - Paddle: the webhook (`POST /api/v1/billing/webhook`) verifies the

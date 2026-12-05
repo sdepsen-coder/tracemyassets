@@ -15,6 +15,10 @@ import { FeedbackItem } from "./FeedbackTab";
 import {
   formatDateTime,
   formatMoney,
+  SCAN_TONE,
+  diagnosticsLine,
+  scanKindLabel,
+  scanSummary,
   subscriptionLabel,
   subscriptionTone,
 } from "./format";
@@ -531,9 +535,42 @@ export function UserDetailView({
                 key={asset.id}
                 className="flex justify-between gap-3 border-t border-[var(--border)] py-1.5 first:border-t-0"
               >
-                <span>
+                <span className="min-w-0">
                   #{asset.id} {asset.title}
                   {asset.status !== "active" && ` (${asset.status})`}
+                  {(() => {
+                    const summary = scanSummary(
+                      asset.scans,
+                      asset.matches,
+                      asset.last_scan_status,
+                    );
+
+                    return (
+                      <span
+                        data-testid={`asset-${asset.id}-scans`}
+                        className={`ml-2 whitespace-nowrap ${SCAN_TONE[summary.tone]}`}
+                      >
+                        {summary.text}
+                        {!asset.last_scan_diagnostics &&
+                          asset.scans > 0 &&
+                          asset.candidates > 0 && (
+                            <span className="text-[var(--text-muted)]">
+                              {" "}
+                              · {asset.candidates} looked at
+                            </span>
+                          )}
+                      </span>
+                    );
+                  })()}
+                  {asset.last_scan_diagnostics && (
+                    <span
+                      data-testid={`asset-${asset.id}-why`}
+                      className="mt-0.5 block text-[12px] text-[var(--text-muted)]"
+                    >
+                      {scanKindLabel(asset.last_scan_provider)} scan:{" "}
+                      {diagnosticsLine(asset.last_scan_diagnostics)}
+                    </span>
+                  )}
                 </span>
                 <span className="whitespace-nowrap text-[var(--text-muted)]">
                   {formatDateTime(asset.created_at)}

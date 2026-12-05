@@ -9,7 +9,9 @@ import { Icon } from "@/components/dashboard/Icon";
 import { AuthEntryButton } from "@/components/landing/AuthEntryButton";
 import { FAQ, SOURCES, STEPS } from "@/components/landing/LandingPage";
 import { PlanCards } from "@/components/pricing/PlanCards";
+import { MobileMenu } from "@/components/MobileMenu";
 import { SiteFooter } from "@/components/SiteFooter";
+import { NAV_LINKS } from "@/lib/nav";
 
 import { ScrollFilm } from "./ScrollFilm";
 
@@ -70,30 +72,37 @@ export function StoryPage() {
         <div className={`${WRAP} relative flex h-[72px] items-center justify-between gap-4`}>
           <Wordmark />
           <nav
-            aria-label="Page sections"
+            aria-label="Main"
             className="hidden items-center gap-8 text-[14px] text-[var(--text-muted)] lg:flex"
           >
-            <a href="#how" className="transition-colors hover:text-[var(--text)]">
-              How it works
-            </a>
-            <a href="#sources" className="transition-colors hover:text-[var(--text)]">
-              Where we look
-            </a>
-            <a href="#pricing" className="transition-colors hover:text-[var(--text)]">
-              Pricing
-            </a>
-            <Link href="/help" className="transition-colors hover:text-[var(--text)]">
-              Help
-            </Link>
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.key}
+                href={link.href}
+                className="transition-colors hover:text-[var(--text)]"
+              >
+                {link.label}
+              </Link>
+            ))}
           </nav>
           <div className="flex items-center gap-2">
-            <AuthEntryButton mode="login" variant="ghost" size="nav">
-              Sign in
-            </AuthEntryButton>
+            {/* On phones "Sign in" lives in the menu so the bar stays short. */}
+            <span className="hidden sm:block">
+              <AuthEntryButton mode="login" variant="ghost" size="nav">
+                Sign in
+              </AuthEntryButton>
+            </span>
             <AuthEntryButton mode="register" size="nav">
               Start free
             </AuthEntryButton>
             <LandingAccountMenu />
+            <MobileMenu
+              signIn={
+                <AuthEntryButton mode="login" variant="ghost" size="menu">
+                  Sign in
+                </AuthEntryButton>
+              }
+            />
           </div>
         </div>
       </header>
@@ -102,7 +111,7 @@ export function StoryPage() {
         <ScrollFilm />
 
         {/* How it works: a real sequence, so the steps carry numbers. */}
-        <section id="how" className="scroll-mt-20 py-28 sm:py-40">
+        <section id="how-it-works" className="scroll-mt-20 py-28 sm:py-40">
           <div className={`${WRAP} grid gap-14 lg:grid-cols-[5fr_7fr] lg:gap-20`}>
             <div>
               <h2 className={H2}>Three steps, then we keep watch.</h2>

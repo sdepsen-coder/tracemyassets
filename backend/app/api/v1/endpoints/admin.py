@@ -24,11 +24,13 @@ from app.models.asset import Asset
 from app.models.credit_entry import CreditEntry
 from app.models.email_verification import VerifiedUser
 from app.models.feedback import FeedbackEntry
+from app.models.match_record import MatchRecord
 from app.models.paddle import (
     PaddleAdjustment,
     PaddleSubscription,
     PaddleTransaction,
 )
+from app.models.scan_diagnostic import ScanDiagnostic
 from app.models.scan_job import ScanJob
 from app.models.signup_attribution import SignupAttribution
 from app.models.user import User
@@ -164,6 +166,11 @@ class UserRow(BaseModel):
     email_verified: bool = True
     # The "?ref=" tag of the link the person signed up from, if any.
     signup_ref: str | None = None
+    # Possible matches found across all of the user's artworks, and how many
+    # scans finished: "0 matches after 2 scans" is a different story from
+    # "no scan has run yet".
+    matches: int = 0
+    scans: int = 0
     # The user's current Paddle subscription, if any.
     subscription_status: str | None = None
     subscription_plan: str | None = None
@@ -202,11 +209,39 @@ class IpRow(BaseModel):
     last_seen: datetime
 
 
+class ScanDiagnosticRow(BaseModel):
+    """Why the candidates of one scan did or did not become matches."""
+
+    candidates: int
+    image_unreachable: int
+    no_image_address: int
+    not_comparable: int
+    below_threshold: int
+    page_unreadable: int
+    page_unrelated: int
+    page_gone: int
+    recorded: int
+    best_similarity_percent: float | None
+    providers_asked: int
+    provider_failures: int
+
+
 class AssetRow(BaseModel):
     id: int
     title: str
     status: str
     created_at: datetime
+    # Scans that finished, how many candidate images they looked at, and how
+    # many became possible matches. Only counts: the admin sees no addresses.
+    scans: int = 0
+    candidates: int = 0
+    matches: int = 0
+    last_scan_status: str | None = None
+    last_scan_at: datetime | None = None
+    # The newest scan's search source ("google-vision" is a Standard scan,
+    # "serpapi-lens" a Deep scan) and, when it was kept, its breakdown.
+    last_scan_provider: str | None = None
+    last_scan_diagnostics: ScanDiagnosticRow | None = None
 
 
 class CreditRow(BaseModel):
@@ -498,6 +533,114 @@ def _revenue(
     return sorted(rows.values(), key=lambda entry: -entry.total)
 
 
+def _scan_counts(
+    db: Session, asset_ids: list[int]
+) -> dict[int, dict[str, int]]:
+    """Per artwork: finished scans, candidates looked at, possible matches."""
+    if not asset_ids:
+        return {}
+
+    counts: dict[int, dict[str, int]] = {
+        asset_id: {"scans": 0, "candidates": 0, "matches": 0}
+        for asset_id in asset_ids
+    }
+
+    for asset_id, scans, candidates in db.execute(
+        select(
+            ScanJob.asset_id,
+            func.count(ScanJob.id),
+            func.coalesce(func.sum(ScanJob.candidate_count), 0),
+        )
+        .where(
+            ScanJob.asset_id.in_(asset_ids),
+            ScanJob.status == "completed",
+        )
+        .group_by(ScanJob.asset_id)
+    ).all():
+        counts[asset_id]["scans"] = int(scans)
+        counts[asset_id]["candidates"] = int(candidates)
+
+    for asset_id, matches in db.execute(
+        select(MatchRecord.asset_id, func.count(MatchRecord.id))
+        .where(MatchRecord.asset_id.in_(asset_ids))
+        .group_by(MatchRecord.asset_id)
+    ).all():
+        counts[asset_id]["matches"] = int(matches)
+
+    return counts
+
+
+def _last_scans(
+    db: Session, asset_ids: list[int]
+) -> dict[int, tuple[ScanJob, ScanDiagnostic | None]]:
+    """The newest scan of each artwork, with its diagnostics if any."""
+    if not asset_ids:
+        return {}
+
+    newest = (
+        select(ScanJob.asset_id, func.max(ScanJob.id).label("job_id"))
+        .where(ScanJob.asset_id.in_(asset_ids))
+        .group_by(ScanJob.asset_id)
+        .subquery()
+    )
+
+    jobs = list(
+        db.scalars(select(ScanJob).join(newest, ScanJob.id == newest.c.job_id))
+    )
+    diagnostics = {
+        row.scan_job_id: row
+        for row in db.scalars(
+            select(ScanDiagnostic).where(
+                ScanDiagnostic.scan_job_id.in_([job.id for job in jobs])
+            )
+        )
+    }
+
+    return {job.asset_id: (job, diagnostics.get(job.id)) for job in jobs}
+
+
+def _diagnostic_row(row: ScanDiagnostic | None) -> ScanDiagnosticRow | None:
+    if row is None:
+        return None
+
+    return ScanDiagnosticRow(
+        candidates=row.candidates,
+        image_unreachable=row.image_unreachable,
+        no_image_address=row.no_image_address,
+        not_comparable=row.not_comparable,
+        below_threshold=row.below_threshold,
+        page_unreadable=row.page_unreadable,
+        page_unrelated=row.page_unrelated,
+        page_gone=row.page_gone,
+        recorded=row.recorded,
+        best_similarity_percent=row.best_similarity_percent,
+        providers_asked=row.providers_asked,
+        provider_failures=row.provider_failures,
+    )
+
+
+def _asset_row(
+    asset: Asset,
+    counts: dict[str, int],
+    last: tuple[ScanJob, ScanDiagnostic | None] | None,
+) -> AssetRow:
+    job, diagnostics = last if last is not None else (None, None)
+
+    return AssetRow(
+        id=asset.id,
+        title=asset.title,
+        status=asset.status,
+        created_at=asset.created_at,
+        scans=counts["scans"],
+        candidates=counts["candidates"],
+        matches=counts["matches"],
+        last_scan_status=job.status if job else None,
+        last_scan_at=(job.started_at or job.created_at) if job else None,
+        last_scan_provider=job.provider if job else None,
+        last_scan_diagnostics=_diagnostic_row(diagnostics),
+    )
+
+
 def _user_rows(db: Session, users: list[User]) -> list[UserRow]:
     ids = [user.id for user in users]
 
@@ -518,6 +661,21 @@ def _user_rows(db: Session, users: list[User]) -> list[UserRow]:
             .group_by(Asset.user_id)
         ).all()
     )
+    scan_totals: dict[int, dict[str, int]] = {}
+    for user_id, scans in db.execute(
+        select(Asset.user_id, func.count(ScanJob.id))
+        .join(ScanJob, ScanJob.asset_id == Asset.id)
+        .where(Asset.user_id.in_(ids), ScanJob.status == "completed")
+        .group_by(Asset.user_id)
+    ).all():
+        scan_totals.setdefault(user_id, {})["scans"] = int(scans)
+    for user_id, matches in db.execute(
+        select(Asset.user_id, func.count(MatchRecord.id))
+        .join(MatchRecord, MatchRecord.asset_id == Asset.id)
+        .where(Asset.user_id.in_(ids))
+        .group_by(Asset.user_id)
+    ).all():
+        scan_totals.setdefault(user_id, {})["matches"] = int(matches)
     last_in = dict(
         db.execute(
             select(UserEvent.user_id, func.max(UserEvent.created_at))
@@ -584,6 +742,8 @@ def _user_rows(db: Session, users: list[User]) -> list[UserRow]:
                 or not settings.email_verification_required
             ),
             signup_ref=signup_refs.get(user.id),
+            matches=scan_totals.get(user.id, {}).get("matches", 0),
+            scans=scan_totals.get(user.id, {}).get("scans", 0),
             **subscription_fields(user.id),
         )
         for user in users
@@ -927,6 +1087,10 @@ def read_user(user_id: int, db: Session = Depends(get_db)) -> UserDetail:
         )
     )
 
+    asset_ids = [a.id for a in assets]
+    asset_counts = _scan_counts(db, asset_ids)
+    last_scans = _last_scans(db, asset_ids)
+
     now = _utc_now()
     subscriptions = sorted(
         db.scalars(
@@ -1036,12 +1200,7 @@ def read_user(user_id: int, db: Session = Depends(get_db)) -> UserDetail:
         paid_totals=sorted(totals.values(), key=lambda entry: -entry.total),
         suspension_reason=suspension.reason if suspension else None,
         assets_list=[
-            AssetRow(
-                id=a.id,
-                title=a.title,
-                status=a.status,
-                created_at=a.created_at,
-            )
+            _asset_row(a, asset_counts[a.id], last_scans.get(a.id))
             for a in assets
         ],
         credit_entries=[

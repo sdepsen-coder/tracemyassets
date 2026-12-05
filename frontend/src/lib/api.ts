@@ -77,6 +77,21 @@ export type AdminEvent = {
   created_at: string;
 };
 
+export type AdminScanDiagnostics = {
+  candidates: number;
+  image_unreachable: number;
+  no_image_address: number;
+  not_comparable: number;
+  below_threshold: number;
+  page_unreadable: number;
+  page_unrelated: number;
+  page_gone: number;
+  recorded: number;
+  best_similarity_percent: number | null;
+  providers_asked: number;
+  provider_failures: number;
+};
+
 export type AdminUserRow = {
   id: number;
   email: string;
@@ -90,6 +105,9 @@ export type AdminUserRow = {
   email_verified: boolean;
   /** The "?ref=" tag of the link the person signed up from, if any. */
   signup_ref: string | null;
+  /** Possible matches across all artworks, and finished scans. */
+  matches: number;
+  scans: number;
   subscription_status: string | null;
   subscription_plan: string | null;
   subscription_interval: string | null;
@@ -183,6 +201,16 @@ export type AdminUserDetail = {
     title: string;
     status: string;
     created_at: string;
+    /** Finished scans, candidates looked at, possible matches found. */
+    scans: number;
+    candidates: number;
+    matches: number;
+    last_scan_status: string | null;
+    last_scan_at: string | null;
+    /** "google-vision" is a Standard scan, "serpapi-lens" a Deep scan. */
+    last_scan_provider: string | null;
+    /** Why the newest scan's candidates did or did not become matches. */
+    last_scan_diagnostics: AdminScanDiagnostics | null;
   }>;
   credit_entries: Array<{
     id: number;
@@ -377,6 +405,7 @@ export type CreditsInfo = {
     delta: number;
     reason:
       | "welcome"
+      | "feedback"
       | "grant"
       | "deep_scan"
       | "refund"
@@ -807,7 +836,7 @@ export const api = {
     feedback: FeedbackSubmission,
     signal?: AbortSignal,
   ) =>
-    request<{ id: number }>("/api/v1/feedback", {
+    request<{ id: number; credits_granted?: number }>("/api/v1/feedback", {
       method: "POST",
       body: JSON.stringify(feedback),
       signal,

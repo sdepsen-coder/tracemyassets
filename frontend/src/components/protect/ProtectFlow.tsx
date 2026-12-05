@@ -69,6 +69,30 @@ function titleFromFileName(name: string): string {
   return base ? base.charAt(0).toUpperCase() + base.slice(1) : "";
 }
 
+/** A name straight from a camera or a screenshot: "IMG 4528", "DSC 0012". */
+function looksLikeCameraName(title: string): boolean {
+  return /^(img|dsc|dscn|dcim|pxl|mvimg|screenshot|image|photo)\s*[-_ ]?\s*\d{2,}/i.test(
+    title.trim(),
+  );
+}
+
+/** What the search did, in one sentence, from the scan's own counts. */
+function noCopiesLine(diagnostics: AssetScan["diagnostics"]): string {
+  const asked = diagnostics?.providers_asked ?? 0;
+  const failed = diagnostics?.provider_failures ?? 0;
+  const looked = diagnostics?.candidates ?? 0;
+
+  if (asked > 0 && failed >= asked) {
+    return "The search could not run just now, so nothing was checked. Please try again in a little while.";
+  }
+
+  if (looked > 0) {
+    return `We checked ${looked} ${looked === 1 ? "page" : "pages"} that show your image or similar ones. None was close enough to count as a copy.`;
+  }
+
+  return "The search did not return any pages that show your image.";
+}
+
 function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
@@ -220,10 +244,10 @@ function ScanOption({
               : "border-[var(--border)]",
           ].join(" ")}
         >
-          {selected && <span className="h-2 w-2 rounded-full bg-white" />}
+          {selected && <span className="h-2 w-2 rounded-full bg-[var(--on-primary)]" />}
         </span>
       </span>
-      <span className="mt-4 font-heading text-[18px] font-normal">{title}</span>
+      <span className="mt-4 font-heading text-[18px] font-semibold">{title}</span>
       <span className="mt-1 text-[14px] text-[var(--text-muted)]">{description}</span>
       <span className="mt-4 text-[13px] font-medium text-[var(--text)]">{cost}</span>
     </button>
@@ -441,7 +465,7 @@ export function ProtectFlow() {
       <Card className="p-6 sm:p-10">
         {step === "upload" && (
           <>
-            <h1 className="font-heading text-[32px] font-light leading-tight tracking-[-0.02em] sm:text-[44px]">
+            <h1 className="font-heading text-[32px] font-semibold leading-tight tracking-[-0.02em] sm:text-[44px]">
               Protect a new artwork
             </h1>
             <p className="mt-3 text-[17px] text-[var(--text-muted)]">
@@ -478,8 +502,16 @@ export function ProtectFlow() {
                     className="mt-2 h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-[16px] outline-none focus:border-[var(--primary-strong)]"
                   />
                   <p className="mt-2 text-[13px] text-[var(--text-muted)]">
-                    Only you see this title.
+                    Only you see this title. It can also be used as a search
+                    keyword on shop sites, so a descriptive name works better
+                    than a file name.
                   </p>
+                  {looksLikeCameraName(title) && (
+                    <p className="mt-1 text-[13px] text-[var(--warning)]">
+                      This looks like a file name. A name a shop would use,
+                      such as &ldquo;Blue ceramic gourd mug&rdquo;, finds more.
+                    </p>
+                  )}
                 </div>
               </div>
             ) : (
@@ -519,6 +551,17 @@ export function ProtectFlow() {
               </label>
             )}
 
+            {!file && (
+              <p className="mt-4 flex items-start gap-2 text-[14px] leading-6 text-[var(--text-muted)]">
+                <Icon name="info" className="mt-0.5 shrink-0 text-[18px]" />
+                <span>
+                  Not sure yet? Try an image you know is online first, to see
+                  how matches look. A picture that has never been posted
+                  anywhere will have no copies to find.
+                </span>
+              </p>
+            )}
+
             {error && <div className="mt-6"><Notice tone="error">{error}</Notice></div>}
 
             <div className="mt-8 flex justify-end">
@@ -545,7 +588,7 @@ export function ProtectFlow() {
               </div>
             )}
 
-            <h1 className="mt-8 font-heading text-[28px] font-light tracking-[-0.02em] sm:text-[36px]">
+            <h1 className="mt-8 font-heading text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">
               {asset ? "Your artwork is protected" : "Protecting your artwork…"}
             </h1>
 
@@ -593,7 +636,7 @@ export function ProtectFlow() {
 
         {step === "scan" && !scanning && (
           <>
-            <h1 className="font-heading text-[28px] font-light leading-tight tracking-[-0.02em] sm:text-[40px]">
+            <h1 className="font-heading text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[40px]">
               How should we look for copies?
             </h1>
             <p className="mt-3 text-[17px] text-[var(--text-muted)]">
@@ -665,7 +708,7 @@ export function ProtectFlow() {
                         aria-pressed={frequency === option}
                         title={locked ? "Daily scans come with Extra" : undefined}
                         className={[
-                          "inline-flex h-9 items-center gap-1 rounded-full px-4 text-[14px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+                          "inline-flex h-9 items-center gap-1 rounded-xl px-4 text-[14px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
                           frequency === option
                             ? "bg-[var(--primary-strong)] text-[var(--on-primary)]"
                             : "bg-[var(--surface-muted)] text-[var(--text-muted)] hover:text-[var(--text)]",
@@ -727,7 +770,7 @@ export function ProtectFlow() {
               )}
             </div>
 
-            <h1 className="mt-6 font-heading text-[26px] font-light tracking-[-0.02em] sm:text-[32px]">
+            <h1 className="mt-6 font-heading text-[26px] font-semibold tracking-[-0.02em] sm:text-[32px]">
               Looking for copies of {asset?.title}
             </h1>
 
@@ -753,7 +796,7 @@ export function ProtectFlow() {
                 <span className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--warning-soft)] text-[var(--warning)]">
                   <Icon name="replay" className="text-[40px]" />
                 </span>
-                <h1 className="mt-6 font-heading text-[28px] font-light tracking-[-0.02em]">
+                <h1 className="mt-6 font-heading text-[28px] font-semibold tracking-[-0.02em]">
                   The Deep scan couldn&apos;t run just now
                 </h1>
                 <p className="mt-3 max-w-[520px] text-[16px] text-[var(--text-muted)]">
@@ -769,7 +812,7 @@ export function ProtectFlow() {
               </>
             ) : copies > 0 ? (
               <>
-                <h1 className="font-heading text-[30px] font-light tracking-[-0.02em] sm:text-[40px]">
+                <h1 className="font-heading text-[30px] font-semibold tracking-[-0.02em] sm:text-[40px]">
                   We found {copies} possible {copies === 1 ? "copy" : "copies"}
                 </h1>
                 <p className="mt-3 max-w-[560px] text-[16px] text-[var(--text-muted)]">
@@ -810,13 +853,42 @@ export function ProtectFlow() {
             ) : (
               <>
                 <GlassArt motif="orb" size="sm" />
-                <h1 className="mt-6 font-heading text-[30px] font-light tracking-[-0.02em] sm:text-[40px]">
+                <h1 className="mt-6 font-heading text-[30px] font-semibold tracking-[-0.02em] sm:text-[40px]">
                   No copies found right now
                 </h1>
                 <p className="mt-3 max-w-[520px] text-[16px] text-[var(--text-muted)]">
+                  {noCopiesLine(scan.diagnostics)}
+                </p>
+                <p className="mt-3 max-w-[520px] text-[15px] text-[var(--text-muted)]">
                   {monitoring?.enabled
-                    ? "Good news. We'll keep watching and show you if anything appears."
-                    : "Good news. Turn on automatic scans on the Monitoring page to keep watching."}
+                    ? "We'll keep watching and show you if anything appears."
+                    : "Turn on automatic scans on the Monitoring page to keep watching."}
+                </p>
+                {scanKind === "standard" && deepAvailable && (
+                  <div className="mt-6 w-full max-w-[520px] rounded-card border border-[var(--border-glow)] bg-[var(--primary-soft)] p-4 text-left">
+                    <p className="text-[14px] leading-6">
+                      A Standard scan checks a smaller set of pages. A Deep
+                      scan asks Google Lens for exact matches and can find
+                      copies the Standard scan misses.
+                    </p>
+                    <div className="mt-3">
+                      <Pill
+                        size="sm"
+                        onClick={() => {
+                          setScanKind("deep");
+                          setStep("scan");
+                        }}
+                      >
+                        Run a Deep scan · {credits?.deep_scan_cost ?? 1}{" "}
+                        {(credits?.deep_scan_cost ?? 1) === 1 ? "credit" : "credits"}
+                      </Pill>
+                    </div>
+                  </div>
+                )}
+                <p className="mt-4 max-w-[520px] text-[13px] text-[var(--text-muted)]">
+                  A picture that has never been posted online has no copies to
+                  find. To see how matches look, try an image you know is
+                  online.
                 </p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   <Pill variant="secondary" onClick={startOver}>

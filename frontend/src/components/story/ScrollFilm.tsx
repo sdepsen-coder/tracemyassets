@@ -484,7 +484,7 @@ export function ScrollFilm() {
                       <AuthEntryButton mode="register" size="lg">
                         Protect your first artwork
                       </AuthEntryButton>
-                      <a href="#how" className={styles.textLink}>
+                      <a href="#how-it-works" className={styles.textLink}>
                         How it works
                       </a>
                     </span>

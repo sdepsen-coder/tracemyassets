@@ -31,6 +31,7 @@ export function FeedbackDialog({ open, onClose }: Props) {
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
+  const [granted, setGranted] = useState(0);
 
   const firstFieldRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -63,6 +64,7 @@ export function FeedbackDialog({ open, onClose }: Props) {
     if (status === "sent") {
       setAnswers({});
       setMessage("");
+      setGranted(0);
       setStatus("idle");
     }
 
@@ -98,7 +100,8 @@ export function FeedbackDialog({ open, onClose }: Props) {
     setError("");
 
     try {
-      await api.sendFeedback(submission);
+      const result = await api.sendFeedback(submission);
+      setGranted(result.credits_granted ?? 0);
       setStatus("sent");
     } catch (err) {
       setStatus("idle");
@@ -147,10 +150,20 @@ export function FeedbackDialog({ open, onClose }: Props) {
               built next.
             </p>
 
+            {granted > 0 && (
+              <p
+                data-testid="feedback-credits-granted"
+                className="mx-auto mt-3 max-w-sm rounded-lg border border-[var(--border-glow)] bg-[var(--primary-soft)] px-3 py-2 text-[13px] leading-6"
+              >
+                We added {granted} Deep scan credits to your account as a
+                thank-you.
+              </p>
+            )}
+
             <button
               type="button"
               onClick={close}
-              className="mt-5 inline-flex h-9 items-center rounded-full bg-[var(--primary-strong)] px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--on-primary)]"
+              className="mt-5 inline-flex h-9 items-center rounded-xl bg-[var(--primary-strong)] px-4 text-[14px] font-semibold text-[var(--on-primary)]"
             >
               Close
             </button>
@@ -167,6 +180,12 @@ export function FeedbackDialog({ open, onClose }: Props) {
                   Three short questions. Answer any you like, or just leave a
                   note.
                 </p>
+
+                <p className="mt-1 text-[12px] leading-5 text-[var(--text-muted)]">
+                  Honest feedback of any kind, good or bad, earns 2 free Deep
+                  scan credits, once per account, after your first finished
+                  scan. We do not ask for praise.
+                </p>
               </div>
 
               <button
@@ -175,7 +194,7 @@ export function FeedbackDialog({ open, onClose }: Props) {
                 aria-label="Close"
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
               >
-                <span className="material-symbols-outlined text-[18px]">
+                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
                   close
                 </span>
               </button>
@@ -233,7 +252,7 @@ export function FeedbackDialog({ open, onClose }: Props) {
               <button
                 type="button"
                 onClick={close}
-                className="inline-flex h-9 items-center rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)] hover:text-[var(--text)]"
+                className="inline-flex h-9 items-center rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-[14px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)]"
               >
                 Cancel
               </button>
@@ -241,7 +260,7 @@ export function FeedbackDialog({ open, onClose }: Props) {
               <button
                 type="submit"
                 disabled={status === "sending"}
-                className="inline-flex h-9 items-center rounded-full bg-[var(--primary-strong)] px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--on-primary)] transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-9 items-center rounded-xl bg-[var(--primary-strong)] px-4 text-[14px] font-semibold text-[var(--on-primary)] transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {status === "sending" ? "Sending..." : "Send feedback"}
               </button>

@@ -33,7 +33,7 @@ export async function generateMetadata({
 }
 
 const CTA_CLASS =
-  "inline-flex h-12 items-center justify-center rounded-full bg-[var(--primary-strong)] px-7 text-[12px] font-medium uppercase tracking-[0.08em] text-[var(--on-primary)] transition hover:opacity-85";
+  "inline-flex h-12 items-center justify-center rounded-xl bg-[var(--primary-strong)] px-7 text-[14px] font-semibold text-[var(--on-primary)] transition hover:opacity-85";
 
 export default async function UseCasePage({
   params,
@@ -126,9 +126,9 @@ export default async function UseCasePage({
 
       <LegalSection heading="Plans">
         <p>
-          The Free plan covers up to 3 artworks with no card. Pro and Extra
-          add more artworks, more Deep scan credits and the page where each match
-          was found. Extra adds daily scans.{" "}
+          The Free plan monitors up to 3 artworks automatically, with no card.
+          Pro and Extra monitor more artworks and add more Deep scan credits and
+          the page where each match was found. Extra adds daily scans.{" "}
           <Link href="/pricing" className="text-[var(--primary)] underline">
             Compare the plans
           </Link>
