@@ -51,7 +51,7 @@ export const SCENE_TIMING: readonly SceneTiming[] = [
 /** Where the cube sits in the source frame (fractions of width and height). */
 /**
  * The film cube in frame 0, fitted from its corners (1920x1080 source
- * pixels, see tma cube_pose.py notes in the commit): where its centre
+ * pixels, from scripts/film/cube_pose.py): where its centre
  * projects, the camera's focal length, its edge length at that depth, and
  * its rotation as a CSS matrix3d. The live cube uses exactly this, with
  * face textures cut from the same frame, so the two line up at hand-over.
