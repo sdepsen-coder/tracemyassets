@@ -45,7 +45,7 @@
   width: var(--edge, 320px);
   height: var(--edge, 320px);
   transform-style: preserve-3d;
-  transform: rotateX(-17deg) rotateY(-28deg) rotateZ(-4deg);
+  transform: rotateX(-10deg) rotateY(-18deg) rotateZ(-4deg);
 }
 
 .face {

@@ -49,7 +49,11 @@ export const SCENE_TIMING: readonly SceneTiming[] = [
 ];
 
 /** Where the cube sits in the source frame (fractions of width and height). */
-export const CUBE_ANCHOR = { x: 0.477, y: 0.445, edge: 0.24 };
+export const CUBE_ANCHOR = { x: 0.488, y: 0.425, edge: 0.31 };
+/** The film cube's pose in degrees, matched by the live CSS cube. */
+export const POSE_X = -10;
+export const POSE_Y = -18;
+export const POSE_Z = -4;
 /** The mobile frames are a 1080 px square cut from x = 420..1500. */
 export const MOBILE_CROP = { x0: 420 / 1920, w: 1080 / 1920 };
 

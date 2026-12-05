@@ -24,6 +24,9 @@ import { AuthEntryButton } from "@/components/landing/AuthEntryButton";
 
 import {
   CUBE_ANCHOR,
+  POSE_X,
+  POSE_Y,
+  POSE_Z,
   FRAME_COUNT,
   MOBILE_CROP,
   MOBILE_FRAME_COUNT,
@@ -336,7 +339,7 @@ export function ScrollFilm() {
     // The loop: target units from the scroll position, eased toward it.
     let smooth = -1;
     let last = performance.now();
-    let angle = -28;
+    let angle = POSE_Y;
     let raf = 0;
     let running = true;
     const touch = window.matchMedia("(pointer: coarse)").matches;
@@ -358,13 +361,13 @@ export function ScrollFilm() {
 
       // Cube: visible only near the top; turns on its own until scrolled,
       // then eases into the film's pose (a cube repeats every 90 degrees).
-      const cubeMix = 1 - smoothstep(0.03, 0.16, smooth);
+      const cubeMix = 1 - smoothstep(0.08, 0.34, smooth);
       if (cubeMix > 0) {
-        const settle = smoothstep(0, 0.09, smooth);
+        const settle = smoothstep(0, 0.12, smooth);
         if (settle < 1) angle += dt * 0.022 * (1 - settle);
-        const pose = -28 + 90 * Math.round((angle + 28) / 90);
+        const pose = POSE_Y + 90 * Math.round((angle - POSE_Y) / 90);
         const shown = angle + (pose - angle) * settle;
-        cube!.style.transform = `rotateX(-17deg) rotateY(${shown.toFixed(2)}deg) rotateZ(-4deg)`;
+        cube!.style.transform = `rotateX(${POSE_X}deg) rotateY(${shown.toFixed(2)}deg) rotateZ(${POSE_Z}deg)`;
         if (settle >= 1) angle = pose;
         needsDraw = true;
       }
