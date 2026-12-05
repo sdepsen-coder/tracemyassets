@@ -18,7 +18,7 @@ import { ProductDemo } from "./ProductDemo";
 import landingBanner from "./landing-banner.jpg";
 import { AuthEntryButton } from "./AuthEntryButton";
 
-const SOURCES = [
+export const SOURCES = [
   {
     icon: "travel_explore",
     title: "Standard scan",
@@ -36,7 +36,7 @@ const SOURCES = [
   },
 ];
 
-const STEPS = [
+export const STEPS = [
   {
     number: "01",
     title: "Upload and protect",
@@ -54,7 +54,7 @@ const STEPS = [
   },
 ];
 
-const FAQ = [
+export const FAQ = [
   {
     question: "How does the invisible watermark work without ruining my artwork?",
     answer:
