@@ -340,6 +340,8 @@ export function ScrollFilm() {
     let smooth = -1;
     let last = performance.now();
     let angle = POSE_Y;
+    /** The pose the cube is settling into, fixed once scrolling starts. */
+    let targetPose: number | null = null;
     let raf = 0;
     let running = true;
     const touch = window.matchMedia("(pointer: coarse)").matches;
@@ -361,14 +363,24 @@ export function ScrollFilm() {
 
       // Cube: visible only near the top; turns on its own until scrolled,
       // then eases into the film's pose (a cube repeats every 90 degrees).
+      // It turns the same way the film's cube turns when it opens (angle
+      // going down), and it settles forward into the next pose, never back,
+      // so the motion never reverses at the hand-over.
       const cubeMix = 1 - smoothstep(0.08, 0.34, smooth);
       if (cubeMix > 0) {
         const settle = smoothstep(0, 0.12, smooth);
-        if (settle < 1) angle += dt * 0.022 * (1 - settle);
-        const pose = POSE_Y + 90 * Math.round((angle - POSE_Y) / 90);
-        const shown = angle + (pose - angle) * settle;
+        if (settle > 0 && targetPose === null) {
+          targetPose = POSE_Y + 90 * Math.floor((angle - POSE_Y) / 90);
+        } else if (settle === 0) {
+          targetPose = null;
+        }
+        if (settle < 1) {
+          angle -= dt * 0.022 * (1 - settle);
+          if (targetPose !== null) angle = Math.max(angle, targetPose);
+        }
+        const shown = targetPose === null ? angle : angle + (targetPose - angle) * settle;
         cube!.style.transform = `rotateX(${POSE_X}deg) rotateY(${shown.toFixed(2)}deg) rotateZ(${POSE_Z}deg)`;
-        if (settle >= 1) angle = pose;
+        if (settle >= 1 && targetPose !== null) angle = targetPose;
         needsDraw = true;
       }
       cubeWrap!.style.opacity = cubeMix.toFixed(3);
