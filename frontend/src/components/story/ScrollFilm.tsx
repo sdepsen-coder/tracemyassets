@@ -23,10 +23,8 @@ import { useEffect, useRef } from "react";
 import { AuthEntryButton } from "@/components/landing/AuthEntryButton";
 
 import {
-  CUBE_ANCHOR,
-  POSE_X,
-  POSE_Y,
-  POSE_Z,
+  CUBE_FIT,
+  CUBE_PERIOD,
   FRAME_COUNT,
   MOBILE_CROP,
   MOBILE_FRAME_COUNT,
@@ -78,6 +76,13 @@ const SCENES: Scene[] = [
 
 const BG = "#03080f";
 
+const CUBE_TEXTURES = [
+  "/media/film/cube-front.webp",
+  "/media/film/cube-right.webp",
+  "/media/film/cube-bottom.webp",
+];
+const CUBE_MATRIX = `matrix3d(${CUBE_FIT.matrix3d.join(",")})`;
+
 type Mode = "land" | "port";
 
 export function ScrollFilm() {
@@ -122,6 +127,21 @@ export function ScrollFilm() {
     let mode: Mode = "land";
     let needsDraw = true;
     let disposed = false;
+    // Intro: the cube and its backdrop fade in once both are in place, so
+    // nothing shows at a provisional size or position first.
+    let placed = false;
+    let texturesReady = false;
+    let introStart = -1;
+    let intro = 0;
+    Promise.all(
+      CUBE_TEXTURES.map((url) => {
+        const img = new Image();
+        img.src = url;
+        return img.decode().catch(() => undefined);
+      }),
+    ).then(() => {
+      texturesReady = true;
+    });
 
     const src = (m: Mode, i: number) =>
       `/media/film/${m === "land" ? "d" : "m"}/${String(i).padStart(3, "0")}.webp`;
@@ -210,7 +230,7 @@ export function ScrollFilm() {
       const dw = iw * s;
       const dh = ih * s;
       const dxCentre = (cw - dw) / 2;
-      const dxHero = Math.min(cw * 0.7 - CUBE_ANCHOR.x * dw, cw * 0.2);
+      const dxHero = Math.min(cw * 0.7 - (CUBE_FIT.centre[0] / 1920) * dw, cw * 0.2);
       return { dx: dxHero + (dxCentre - dxHero) * k, dy: (ch - dh) / 2, dw, dh };
     }
 
@@ -235,7 +255,7 @@ export function ScrollFilm() {
       const mix = f - i0;
 
       if (cubeMix > 0 && set.plate) {
-        ctx!.globalAlpha = 1;
+        ctx!.globalAlpha = intro;
         ctx!.drawImage(set.plate, dx, dy, dw, dh);
       }
       const base = nearestLoaded(set.frames, i0);
@@ -290,14 +310,18 @@ export function ScrollFilm() {
 
       // The live cube follows the picture so the hand-over lines up.
       if (cubeMix > 0) {
-        const fullWidth = mode === "port" ? dw / MOBILE_CROP.w : dw;
-        const ax = mode === "port"
-          ? (CUBE_ANCHOR.x - MOBILE_CROP.x0) / MOBILE_CROP.w
-          : CUBE_ANCHOR.x;
-        const cx = dx + ax * dw;
-        const cy = dy + CUBE_ANCHOR.y * dh;
-        cubeWrap!.style.setProperty("--edge", `${(CUBE_ANCHOR.edge * fullWidth).toFixed(1)}px`);
+        // Same camera as the film: source pixels to screen pixels.
+        const cropX0 = mode === "port" ? MOBILE_CROP.x0 : 0;
+        const k = dw / (mode === "port" ? MOBILE_CROP.w : 1920);
+        const cx = dx + (CUBE_FIT.centre[0] - cropX0) * k;
+        const cy = dy + CUBE_FIT.centre[1] * k;
+        const px = dx + (CUBE_FIT.principal[0] - cropX0) * k - cx;
+        const py = dy + CUBE_FIT.principal[1] * k - cy;
+        cubeWrap!.style.setProperty("--edge", `${(CUBE_FIT.edge * k).toFixed(1)}px`);
+        cubeWrap!.style.perspective = `${(CUBE_FIT.focal * k).toFixed(1)}px`;
+        cubeWrap!.style.perspectiveOrigin = `${px.toFixed(1)}px ${py.toFixed(1)}px`;
         cubeWrap!.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+        placed = true;
       }
     }
 
@@ -339,7 +363,7 @@ export function ScrollFilm() {
     // The loop: target units from the scroll position, eased toward it.
     let smooth = -1;
     let last = performance.now();
-    let angle = POSE_Y;
+    let angle = 0;
     /** The pose the cube is settling into, fixed once scrolling starts. */
     let targetPose: number | null = null;
     let raf = 0;
@@ -361,16 +385,21 @@ export function ScrollFilm() {
       smooth += (goal - smooth) * (1 - Math.exp(-dt * rate));
       if (Math.abs(goal - smooth) < 0.0004) smooth = goal;
 
-      // Cube: visible only near the top; turns on its own until scrolled,
-      // then eases into the film's pose (a cube repeats every 90 degrees).
-      // It turns the same way the film's cube turns when it opens (angle
-      // going down), and it settles forward into the next pose, never back,
-      // so the motion never reverses at the hand-over.
-      const cubeMix = 1 - smoothstep(0.08, 0.34, smooth);
+      // Cube: visible only near the top. It turns on its own until the
+      // visitor scrolls, the same way the film's cube turns as it opens
+      // (angle going down), then rolls forward into the film's pose, never
+      // back. Its textures repeat every CUBE_PERIOD degrees, so the pose it
+      // lands in looks exactly like frame 0, and only then does it fade into
+      // the footage.
+      const cubeMix = 1 - smoothstep(0.17, 0.36, smooth);
+      if (introStart < 0 && placed && texturesReady && sets[mode].plate) {
+        introStart = now;
+      }
+      intro = introStart < 0 ? 0 : smoothstep(0, 900, now - introStart);
       if (cubeMix > 0) {
-        const settle = smoothstep(0, 0.12, smooth);
+        const settle = smoothstep(0, 0.2, smooth);
         if (settle > 0 && targetPose === null) {
-          targetPose = POSE_Y + 90 * Math.floor((angle - POSE_Y) / 90);
+          targetPose = CUBE_PERIOD * Math.floor(angle / CUBE_PERIOD);
         } else if (settle === 0) {
           targetPose = null;
         }
@@ -379,12 +408,13 @@ export function ScrollFilm() {
           if (targetPose !== null) angle = Math.max(angle, targetPose);
         }
         const shown = targetPose === null ? angle : angle + (targetPose - angle) * settle;
-        cube!.style.transform = `rotateX(${POSE_X}deg) rotateY(${shown.toFixed(2)}deg) rotateZ(${POSE_Z}deg)`;
+        cube!.style.transform = `${CUBE_MATRIX} rotateY(${shown.toFixed(2)}deg)`;
         if (settle >= 1 && targetPose !== null) angle = targetPose;
         needsDraw = true;
       }
-      cubeWrap!.style.opacity = cubeMix.toFixed(3);
-      cubeWrap!.style.visibility = cubeMix > 0 ? "visible" : "hidden";
+      const cubeAlpha = cubeMix * intro;
+      cubeWrap!.style.opacity = cubeAlpha.toFixed(3);
+      cubeWrap!.style.visibility = cubeAlpha > 0 ? "visible" : "hidden";
 
       if (needsDraw || smooth !== goal || cubeMix > 0) {
         draw(smooth, cubeMix);
@@ -448,9 +478,6 @@ export function ScrollFilm() {
             <span className={`${styles.face} ${styles.left}`} />
             <span className={`${styles.face} ${styles.top}`} />
             <span className={`${styles.face} ${styles.bottom}`} />
-            <span className={`${styles.core} ${styles.coreA}`} />
-            <span className={`${styles.core} ${styles.coreB}`} />
-            <span className={`${styles.core} ${styles.coreC}`} />
           </div>
         </div>
 

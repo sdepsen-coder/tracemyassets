@@ -49,13 +49,27 @@ export const SCENE_TIMING: readonly SceneTiming[] = [
 ];
 
 /** Where the cube sits in the source frame (fractions of width and height). */
-export const CUBE_ANCHOR = { x: 0.488, y: 0.425, edge: 0.31 };
-/** The film cube's pose in degrees, matched by the live CSS cube. */
-export const POSE_X = -10;
-export const POSE_Y = -18;
-export const POSE_Z = -4;
+/**
+ * The film cube in frame 0, fitted from its corners (1920x1080 source
+ * pixels, from scripts/film/cube_pose.py): where its centre
+ * projects, the camera's focal length, its edge length at that depth, and
+ * its rotation as a CSS matrix3d. The live cube uses exactly this, with
+ * face textures cut from the same frame, so the two line up at hand-over.
+ */
+export const CUBE_FIT = {
+  centre: [952.0, 515.1] as const,
+  principal: [960, 540] as const,
+  focal: 2300,
+  edge: 586.3,
+  matrix3d: [
+    0.91754, -0.06285, 0.39263, 0, -0.03953, 0.96812, 0.24735, 0,
+    -0.39566, -0.24247, 0.88581, 0, 0, 0, 0, 1,
+  ],
+};
+/** Front and back share a texture, as do right and left: it repeats every 180 degrees. */
+export const CUBE_PERIOD = 180;
 /** The mobile frames are a 1080 px square cut from x = 420..1500. */
-export const MOBILE_CROP = { x0: 420 / 1920, w: 1080 / 1920 };
+export const MOBILE_CROP = { x0: 420, w: 1080 };
 
 export function frameAt(units: number): number {
   const map = FRAME_MAP;
