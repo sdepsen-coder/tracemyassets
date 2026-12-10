@@ -137,5 +137,5 @@ Plain reading:
 | Deep scan asks Google Lens for exact matches (through SerpApi) | `backend/app/services/serpapi_lens_search.py`, `get_deep_scan_providers` |
 | Both scan types verify every result the same way | `backend/app/services/scan_runner.py`, `visual_verification.py` |
 | Email alert after a scheduled scan, with a count and a link only | `backend/app/services/scheduler.py`, `alert_emails.py`, `tests/test_alert_emails.py` |
-| Daily scans on Pro and Extra, weekly or monthly on Free | `frontend/src/lib/plans.ts`, `scheduler.py` |
+| Daily scans on Extra only, weekly or monthly on the other plans | `frontend/src/lib/plans.ts`, `scheduler.py` |
 | Match source hidden on Free | `backend/app/services/match_presentation.py` |

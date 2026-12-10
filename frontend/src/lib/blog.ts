@@ -46,9 +46,9 @@ export const BLOG_POSTS: Post[] = [
     ],
   },
   {
-    slug: "why-stolen-art-keeps-reappearing-on-print-on-demand-sites",
+    slug: "why-copied-art-keeps-reappearing-on-print-on-demand-sites",
     topic: "find",
-    title: "Why stolen art keeps reappearing on print-on-demand sites",
+    title: "Why copied art keeps reappearing on print-on-demand sites",
     description:
       "You report a listing and it comes back from another shop. How print-on-demand selling works, what Etsy, Redbubble and Temu say about repeat sellers, and a realistic routine for keeping up.",
     datePublished: "2026-10-28",
@@ -80,7 +80,7 @@ export const BLOG_POSTS: Post[] = [
     datePublished: "2026-11-03",
     dateModified: "2026-11-03",
     related: [
-      "why-stolen-art-keeps-reappearing-on-print-on-demand-sites",
+      "why-copied-art-keeps-reappearing-on-print-on-demand-sites",
       "google-alerts-for-images",
     ],
   },

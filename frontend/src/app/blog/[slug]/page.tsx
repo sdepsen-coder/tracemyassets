@@ -21,7 +21,7 @@ const BODIES: Record<string, ComponentType> = {
   "three-ways-to-find-copies-of-your-artwork": ThreeWaysToFindCopiesPost,
   "ai-training-and-your-art-what-the-evidence-says": AiTrainingEvidencePost,
   "taking-down-a-copy-of-your-art-in-the-uk-and-eu": UkEuTakedownPost,
-  "why-stolen-art-keeps-reappearing-on-print-on-demand-sites": PodReappearPost,
+  "why-copied-art-keeps-reappearing-on-print-on-demand-sites": PodReappearPost,
   "google-alerts-for-images": GoogleAlertsImagesPost,
   "how-to-find-out-if-someone-is-selling-your-art-online": ArtForSaleOnlinePost,
   "which-artworks-should-you-monitor-first": MonitorFirstPost,
