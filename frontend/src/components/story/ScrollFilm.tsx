@@ -64,7 +64,7 @@ const SCENES: Scene[] = [
   },
   {
     lines: ["Then we keep", "looking."],
-    body: "Scheduled scans ask Google's web detection for public pages that show your image: weekly or monthly on every plan, daily on Extra.",
+    body: "Scheduled scans ask Google's web detection for public pages that show your image: weekly or monthly on every plan, daily on Extra. When one finds something new, we email you a count and a link.",
     still: 168,
   },
   {

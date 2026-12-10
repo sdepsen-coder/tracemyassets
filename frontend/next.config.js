@@ -51,6 +51,12 @@ const nextConfig = {
     return [
       // Old or guessed address that some crawlers ask for.
       { source: "/home", destination: "/", permanent: true },
+      // Blog post renamed: "stolen" became "copied" (copies, not theft claims).
+      {
+        source: "/blog/why-stolen-art-keeps-reappearing-on-print-on-demand-sites",
+        destination: "/blog/why-copied-art-keeps-reappearing-on-print-on-demand-sites",
+        permanent: true,
+      },
       // Addresses people type by hand. Sign-in and sign-up open on the home
       // page, and contact details are on the Support page.
       ...["/login", "/signin", "/sign-in"].map((source) => ({
