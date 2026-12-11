@@ -152,3 +152,104 @@ class GoogleVisionBudgetTests(unittest.TestCase):
         self.assertEqual(
             kwargs["monthly_limit"], gv.settings.vision_monthly_limit
         )
+
+
+class GoogleVisionErrorObjectTests(unittest.TestCase):
+    """HTTP 200 with an `error` inside responses[0] is a failed provider."""
+
+    def setUp(self) -> None:
+        import pathlib
+        import tempfile
+
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.path = pathlib.Path(self._dir.name) / "ref.png"
+        self.path.write_bytes(b"\x89PNG")
+
+    def _find(self, payload):
+        provider = _provider({})
+        provider._session.post.return_value.json.return_value = payload
+
+        return provider.find_candidates(
+            asset_id=1,
+            asset_title="t",
+            reference_original_path=self.path,
+            reference_watermarked_path=None,
+        )
+
+    def test_error_object_raises_instead_of_returning_no_pages(self) -> None:
+        from app.services.google_vision_visual_search import VisionResponseError
+
+        with self.assertLogs(
+            "app.services.google_vision_visual_search", level="ERROR"
+        ) as logs:
+            with self.assertRaises(VisionResponseError) as raised:
+                self._find(
+                    {
+                        "responses": [
+                            {"error": {"code": 3, "message": "Bad image data."}}
+                        ]
+                    }
+                )
+
+        self.assertIn("code=3", str(raised.exception))
+        self.assertIn("Bad image data.", "\n".join(logs.output))
+
+    def test_error_message_is_truncated_and_body_not_logged(self) -> None:
+        from app.services.google_vision_visual_search import VisionResponseError
+
+        with self.assertLogs(
+            "app.services.google_vision_visual_search", level="ERROR"
+        ) as logs:
+            with self.assertRaises(VisionResponseError) as raised:
+                self._find(
+                    {
+                        "responses": [
+                            {
+                                "error": {
+                                    "code": 8,
+                                    "message": "x" * 5000,
+                                    "details": [{"token": "SECRET-VALUE"}],
+                                }
+                            }
+                        ]
+                    }
+                )
+
+        self.assertLess(len(str(raised.exception)), 500)
+        self.assertNotIn("SECRET-VALUE", str(raised.exception))
+        self.assertNotIn("SECRET-VALUE", "\n".join(logs.output))
+
+    def test_empty_responses_list_is_a_failure(self) -> None:
+        from app.services.google_vision_visual_search import VisionResponseError
+
+        with self.assertLogs(
+            "app.services.google_vision_visual_search", level="ERROR"
+        ):
+            with self.assertRaises(VisionResponseError):
+                self._find({"responses": []})
+
+    def test_a_genuinely_empty_result_is_still_not_an_error(self) -> None:
+        self.assertEqual(self._find({"responses": [{}]}), [])
+
+    def test_scan_runner_counts_the_provider_as_failed(self) -> None:
+        from app.services import scan_runner
+
+        provider = _provider({})
+        provider.name = "google-vision"
+        provider._session.post.return_value.json.return_value = {
+            "responses": [{"error": {"code": 14, "message": "unavailable"}}]
+        }
+        failed: list[str] = []
+
+        with self.assertLogs(level="ERROR"):
+            scan_runner._collect_candidates(
+                [provider],
+                asset_id=1,
+                asset_title="t",
+                reference_path=self.path,
+                watermarked_path=None,
+                failed=failed,
+            )
+
+        self.assertEqual(failed, ["google-vision"])
