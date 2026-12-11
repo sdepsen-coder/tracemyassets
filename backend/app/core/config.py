@@ -61,6 +61,17 @@ class Settings:
         self.scan_scheduler_interval_minutes = int(
             os.getenv("SCAN_SCHEDULER_INTERVAL_MINUTES", "15")
         )
+        # Deep scans run in a background worker instead of inside the
+        # request (see services/deep_scan_queue.py). Off by default: the
+        # request then behaves as it always did.
+        self.deep_scan_queue_enabled = os.getenv(
+            "DEEP_SCAN_QUEUE", "off"
+        ).strip().lower() in {"on", "true", "1", "yes"}
+        # A task still "running" after this long lost its worker (a deploy
+        # or a crash): it is failed and the credit returned.
+        self.deep_scan_stuck_minutes = max(
+            5, int(os.getenv("DEEP_SCAN_STUCK_MINUTES", "20"))
+        )
         # Email alerts (Resend). Alerts are silently skipped when no key
         # is configured, so local development and tests never send mail.
         self.resend_api_key = os.getenv("RESEND_API_KEY", "").strip()

@@ -3,6 +3,7 @@ import json
 import logging
 import shutil
 from dataclasses import asdict
+from types import SimpleNamespace
 from typing import Literal
 
 from fastapi import (
@@ -16,8 +17,9 @@ from fastapi import (
     UploadFile,
     status,
 )
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from PIL import Image
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
@@ -38,6 +40,10 @@ from app.crud.monitoring import (
 )
 from app.crud.scan_job import mark_scan_job_failed
 from app.models.asset import Asset
+from app.models.deep_scan_task import DeepScanTask
+from app.models.match_record import MatchRecord
+from app.models.scan_diagnostic import ScanDiagnostic
+from app.models.scan_job import ScanJob
 from app.models.user import User
 from app.schemas.asset import (
     AssetArchiveUpdate,
@@ -51,9 +57,12 @@ from app.schemas.asset import (
     WatermarkPayloadRead,
     AssetScanRead,
     MatchRecordRead,
+    DeepScanQueued,
+    DeepScanTaskRead,
     ScanDiagnosticsRead,
     ScanJobRead,
 )
+from app.services import deep_scan_queue
 from app.services.scan_runner import run_scan_for_asset
 from app.services.match_presentation import (
     build_match_record_response,
@@ -709,6 +718,29 @@ def deep_scan_asset(
         asset_id=asset.id,
     )
 
+    queued_mode = deep_scan_queue.queue_enabled()
+
+    if queued_mode and deep_scan_queue.asset_has_active_task(
+        db, asset_id=asset.id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A Deep scan for this artwork is already running.",
+        )
+
+    if (
+        queued_mode
+        and deep_scan_queue.active_task_count(db, user_id=user.id)
+        >= deep_scan_queue.MAX_ACTIVE_PER_USER
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                "You already have several Deep scans running. "
+                "Please wait for one to finish."
+            ),
+        )
+
     # Last gate: the credit. It is taken (and committed) before the search,
     # so a crash can never give a free scan, and given back below if no
     # search could be made.
@@ -736,6 +768,36 @@ def deep_scan_asset(
                 "Contact support to get more."
             ),
         ) from exc
+
+    if queued_mode:
+        # The credit is paid; the worker runs the search (and gives the
+        # credit back if it could not run). The browser polls for it.
+        try:
+            task = deep_scan_queue.enqueue(
+                db, user_id=user.id, asset_id=asset.id, charge=charge
+            )
+        except Exception:
+            db.rollback()
+            refund_charge(db, charge, note="The scan could not be queued")
+            raise
+
+        user_events.record_event(
+            db,
+            request,
+            user_events.DEEP_SCAN,
+            user_id=user.id,
+            email=user.email,
+            detail=f"asset {asset_id}, queued",
+        )
+
+        return JSONResponse(
+            status_code=status.HTTP_202_ACCEPTED,
+            content=DeepScanQueued(
+                task_id=task.id,
+                status="queued",
+                credits_remaining=get_balance(db, user.id),
+            ).model_dump(),
+        )
 
     try:
         response = _execute_scan(
@@ -774,6 +836,106 @@ def deep_scan_asset(
     )
 
     return response
+
+
+def _task_result(
+    db: Session, *, task, user: User, asset: Asset
+) -> AssetScanRead | None:
+    """Rebuild a finished Deep scan's answer from what the worker stored."""
+    scan_job = (
+        db.get(ScanJob, task.scan_job_id) if task.scan_job_id else None
+    )
+
+    if scan_job is None or not task.result_json:
+        return None
+
+    stored = json.loads(task.result_json)
+    preference = get_or_create_monitoring_preference(db, asset_id=asset.id)
+    match_ids = [int(i) for i in stored.get("match_ids", [])]
+    records = {
+        record.id: record
+        for record in db.scalars(
+            select(MatchRecord).where(MatchRecord.id.in_(match_ids))
+        )
+    }
+    diagnostics_row = db.scalar(
+        select(ScanDiagnostic).where(ScanDiagnostic.scan_job_id == scan_job.id)
+    )
+
+    return AssetScanRead(
+        asset_id=asset.id,
+        provider=scan_job.provider,
+        threshold_percent=preference.alert_threshold_percent,
+        scan_job=scan_job_response(scan_job),
+        matches=[
+            build_match_record_response(
+                records[match_id],
+                plan_type=user.plan_type,
+                found_by_deep_scan=True,
+            )
+            for match_id in match_ids
+            if match_id in records
+        ],
+        diagnostics=(
+            ScanDiagnosticsRead(
+                **{
+                    name: getattr(diagnostics_row, name)
+                    for name in ScanDiagnosticsRead.model_fields
+                }
+            )
+            if diagnostics_row is not None
+            else None
+        ),
+        similar_images=[
+            build_similar_image_response(
+                SimpleNamespace(**item), plan_type=user.plan_type
+            )
+            for item in stored.get("similar", [])
+        ],
+        credit_refunded=task.credit_refunded,
+        credits_remaining=get_balance(db, user.id),
+    )
+
+
+@router.get(
+    "/{asset_id}/deep-scan/{task_id}",
+    response_model=DeepScanTaskRead,
+)
+def read_deep_scan_task(
+    asset_id: int,
+    task_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Where a queued Deep scan stands, and its result once it is done."""
+    asset = require_owned_asset(db, asset_id=asset_id, user_id=user.id)
+    task = db.get(DeepScanTask, task_id)
+
+    if task is None or task.user_id != user.id or task.asset_id != asset.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Deep scan not found.",
+        )
+
+    result = (
+        _task_result(db, task=task, user=user, asset=asset)
+        if task.status == "done"
+        else None
+    )
+
+    return DeepScanTaskRead(
+        task_id=task.id,
+        status=task.status,
+        position=(
+            deep_scan_queue.queue_position(db, task)
+            if task.status in deep_scan_queue.ACTIVE
+            else None
+        ),
+        result=result,
+        error=task.error_message if task.status == "failed" else None,
+        credit_refunded=task.credit_refunded,
+        credits_remaining=get_balance(db, user.id),
+    )
 
 
 @router.get(

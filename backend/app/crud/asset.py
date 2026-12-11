@@ -1,4 +1,4 @@
-from sqlalchemy import case, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.orm import Session
 
 from app.crud.match_record import delete_match_records_for_asset
@@ -8,6 +8,7 @@ from app.crud.monitoring import (
 )
 from app.crud.scan_diagnostic import delete_scan_diagnostics_for_asset
 from app.crud.scan_job import delete_scan_jobs_for_asset
+from app.models.deep_scan_task import DeepScanTask
 from app.models.asset import Asset
 
 
@@ -80,6 +81,7 @@ def delete_asset(
     removing files, so a filesystem cleanup failure never leaves an
     orphaned database row.
     """
+    db.execute(delete(DeepScanTask).where(DeepScanTask.asset_id == asset.id))
     delete_match_records_for_asset(db, asset_id=asset.id)
     delete_scan_diagnostics_for_asset(db, asset_id=asset.id)
     delete_scan_jobs_for_asset(db, asset_id=asset.id)

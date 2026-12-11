@@ -483,6 +483,24 @@ export type AssetScan = {
   credit_refunded?: boolean;
 };
 
+/** A Deep scan the server put in its background queue (HTTP 202). */
+export type DeepScanQueued = {
+  queued: true;
+  task_id: number;
+  status: "queued" | "running";
+  credits_remaining: number | null;
+};
+
+export type DeepScanTask = {
+  task_id: number;
+  status: "queued" | "running" | "done" | "failed";
+  position: number | null;
+  result: AssetScan | null;
+  error: string | null;
+  credit_refunded: boolean;
+  credits_remaining: number | null;
+};
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -569,6 +587,87 @@ async function request<T>(
   }
 
   return (await response.json()) as T;
+}
+
+const DEEP_SCAN_POLL_MS = 3000;
+const DEEP_SCAN_GIVE_UP_MS = 15 * 60 * 1000;
+const DEEP_SCAN_MAX_NETWORK_HICCUPS = 5;
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+
+    function onAbort() {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    }
+
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * Wait for a queued Deep scan and return its result, so callers get the same
+ * AssetScan whether the server ran the scan inline or in the background.
+ * A failed task has already had its credit returned.
+ */
+async function waitForDeepScan(
+  assetId: number,
+  taskId: number,
+  signal?: AbortSignal,
+): Promise<AssetScan> {
+  const startedAt = Date.now();
+  let hiccups = 0;
+
+  while (Date.now() - startedAt < DEEP_SCAN_GIVE_UP_MS) {
+    await pause(DEEP_SCAN_POLL_MS, signal);
+
+    let task: DeepScanTask;
+
+    try {
+      task = await request<DeepScanTask>(
+        `/api/v1/assets/${assetId}/deep-scan/${taskId}`,
+        { signal },
+      );
+      hiccups = 0;
+    } catch (err) {
+      // A real answer from the server (signed out, not found) is final; a
+      // dropped connection is retried a few times.
+      if (
+        err instanceof ApiError ||
+        (err instanceof DOMException && err.name === "AbortError") ||
+        ++hiccups > DEEP_SCAN_MAX_NETWORK_HICCUPS
+      ) {
+        throw err;
+      }
+
+      continue;
+    }
+
+    if (task.status === "done" && task.result) {
+      return task.result;
+    }
+
+    if (task.status === "failed" || task.status === "done") {
+      throw new ApiError(
+        500,
+        "The Deep scan could not be completed. Your credit was returned.",
+      );
+    }
+  }
+
+  throw new ApiError(
+    504,
+    "The Deep scan is taking longer than expected. Check Monitoring in a few minutes; if it failed, your credit is returned automatically.",
+  );
 }
 
 export const api = {
@@ -765,17 +864,23 @@ export const api = {
         signal,
       },
     ),
-  runDeepScan: (
+  runDeepScan: async (
     assetId: number,
     signal?: AbortSignal,
-  ) =>
-    request<AssetScan>(
-      `/api/v1/assets/${assetId}/deep-scan`,
-      {
-        method: "POST",
-        signal,
-      },
-    ),
+  ): Promise<AssetScan> => {
+    const response = await send(`/api/v1/assets/${assetId}/deep-scan`, {
+      method: "POST",
+      signal,
+    });
+    const body = (await response.json()) as AssetScan | DeepScanQueued;
+
+    // 202: queued in the background, poll until it is done.
+    if (response.status === 202 && "queued" in body) {
+      return waitForDeepScan(assetId, body.task_id, signal);
+    }
+
+    return body as AssetScan;
+  },
 
   getCredits: (signal?: AbortSignal) =>
     request<CreditsInfo>("/api/v1/credits", { signal }),

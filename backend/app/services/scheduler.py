@@ -268,6 +268,35 @@ def purge_old_events_job() -> None:
         db.close()
 
 
+def deep_scan_queue_job() -> None:
+    """One worker tick for the Deep scan queue (see deep_scan_queue.py)."""
+    from app.services import deep_scan_queue
+
+    db = SessionLocal()
+
+    try:
+        deep_scan_queue.process_queue(db)
+    except Exception:
+        db.rollback()
+        logger.exception("Deep scan queue tick failed.")
+    finally:
+        db.close()
+
+
+def deep_scan_queue_purge_job() -> None:
+    from app.services import deep_scan_queue
+
+    db = SessionLocal()
+
+    try:
+        deep_scan_queue.purge_finished_tasks(db)
+    except Exception:
+        db.rollback()
+        logger.exception("Deep scan queue clean-up failed.")
+    finally:
+        db.close()
+
+
 def paddle_reconcile_job() -> None:
     """Compare our Paddle records with Paddle's (off unless PADDLE_RECONCILE)."""
     if settings.paddle_reconcile_mode == "off":
@@ -327,6 +356,23 @@ def start_scheduler() -> None:
         id="purge_old_events",
         next_run_time=datetime.now(timezone.utc) + timedelta(minutes=5),
     )
+    if settings.deep_scan_queue_enabled:
+        _scheduler.add_job(
+            deep_scan_queue_job,
+            "interval",
+            seconds=10,
+            id="deep_scan_queue",
+            max_instances=1,
+            coalesce=True,
+            next_run_time=datetime.now(timezone.utc) + timedelta(seconds=20),
+        )
+        _scheduler.add_job(
+            deep_scan_queue_purge_job,
+            "interval",
+            hours=24,
+            id="deep_scan_queue_purge",
+            next_run_time=datetime.now(timezone.utc) + timedelta(minutes=7),
+        )
     if settings.paddle_reconcile_mode != "off":
         _scheduler.add_job(
             paddle_reconcile_job,
