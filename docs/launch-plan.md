@@ -48,7 +48,7 @@ cancellations. That is about 50 to 150 new sign-ups a week at full speed for 3 t
   keep the earlier ones running as long as they bring anything. SEO in
   particular compounds slowly and should keep going while B and C run.
 - **One check date per rung.** On that date compare the number with the
-  trigger. Write the result in the weekly table (section 9) and the decision in
+  trigger. Write the result in the weekly table (section 10) and the decision in
   one line below the ladder.
 - **Change one thing at a time**, so we know what worked.
 - **If the last rung fails, stop and re-plan** with the owner: do not keep
@@ -57,7 +57,7 @@ cancellations. That is about 50 to 150 new sign-ups a week at full speed for 3 t
 Operating rhythm. Daily (60 to 120 minutes, adjust to the hours above), in this
 order: (1) ship one thing that moves a metric, (2) reach a few people directly,
 (3) look at the dashboard for 5 minutes (Sentry, uptime, admin overview, the weekly
-sheet). Weekly (Monday, 20 minutes): fill section 9, check the ladders, pick the
+sheet). Weekly (Monday, 20 minutes): fill section 10, check the ladders, pick the
 single priority of the week.
 
 ## 4. Ladder 1: getting people to the site (traffic and sign-ups)
@@ -216,7 +216,75 @@ without writing down why.
 | B. Pinterest or Instagram ads aimed at artists and Etsy sellers | Cheaper reach, weaker intent; needs good visuals from real results (with permission) | No sign-ups after the budget |
 | C. No ads | Use the money for a paid tool or a free-credit giveaway; right if organic channels already work | none |
 
-## 9. Weekly numbers (fill every Monday)
+## 9. Video links and tracking (first video round)
+
+First push, with a budget of about USD 50 a month: publish the demo video on the
+social platforms with good titles and descriptions, no ads yet. The only thing
+to learn at first is where visitors and sign-ups come from.
+
+Every link to the site in a video, post or profile carries two kinds of tags:
+
+- `ref` is the site's own tag. It is kept in memory for the visit and stored
+  with the new account (no cookie, no consent needed), and the admin Users tab
+  shows it as `signup_ref`. This is the reliable count of **sign-ups** per
+  video. Letters, digits and `. _ : -` only, at most 80 characters.
+- `utm_source`, `utm_medium`, `utm_campaign` are read by Clarity and Google
+  Analytics to split **visits** by source. They only count visitors who
+  accepted the cookie banner, and Clarity records public pages only, so the
+  visit numbers are an undercount. Keep them lower case and consistent
+  (`youtube` and `YouTube` are two sources).
+
+| Platform | `ref` | `utm_source` |
+| --- | --- | --- |
+| YouTube | `yt-video1` | `youtube` |
+| TikTok | `tiktok-video1` | `tiktok` |
+| Instagram | `ig-video1` | `instagram` |
+| Facebook | `fb-video1` (post), `fb-reel-video1`, `fb-group-<name>` | `facebook` |
+| Pinterest, X, Reddit, others | `pin-video1`, `x-video1`, `reddit-video1` | `pinterest`, `x`, `reddit` |
+
+Link shape (replace the two values):
+
+```
+https://tracemyassets.com/?ref=yt-video1&utm_source=youtube&utm_medium=video&utm_campaign=launch
+```
+
+Rules:
+
+- One `ref` per platform and per video. Change one thing at a time in the
+  first week (the video, not also the platform), or the result cannot be read.
+- Where a link is clickable differs by platform and changes often: TikTok in
+  the profile link; Instagram in the profile or story link; Facebook Reels
+  often not in the caption (put it in the first comment or the page button and
+  say so in the video). Check each one on a phone before relying on it.
+- Groups and communities: read the rules first and ask a moderator before
+  posting a link. Do not post the same link in many places at once.
+- Say only what the product does today. Use "copies" and "unlicensed use", no
+  invented numbers, no result that is not real (see Ground rules).
+
+Test before the first post, once per platform, from a phone: tap the link,
+create a test account, and check that `signup_ref` shows the right tag in the
+admin Users tab. Facebook and Instagram open links in their own in-app
+browser; confirm the sign-in you offer works there (some in-app browsers block
+Google sign-in).
+
+### Reading the first week (review on the Monday after posting)
+
+Fill section 10 with these, per `ref`:
+
+| Question | Where to look |
+| --- | --- |
+| How many people clicked? | The platform's own analytics (link clicks, views); Clarity by `utm_source` (undercount) |
+| How many signed up? | Admin Users tab, count rows by `signup_ref` |
+| How many ran a first scan? | Admin overview, "New accounts, 7 / 30 days" (artwork added, scan run) |
+| How many paid? | Paddle; match the account to its `signup_ref` |
+| What did people say? | In-app feedback and the verdict buttons (`backend/scripts/trial_report.py`) |
+
+Decide only from the whole week, not from one day. A video with many views and
+no sign-ups says the video or the landing page needs work; few views says the
+title, thumbnail or description does. Write the decision in one line under
+the ladder, then change one thing.
+
+## 10. Weekly numbers (fill every Monday)
 
 | Week | Visitors | Sign-ups | First scan | New paying | Cancelled | Active paying | Real copies found (share of results) | Ladder and rung now | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -227,7 +295,7 @@ overview for sign-ups, scans and plans, including "New accounts, 7 / 30 days"
 days" (the verdict buttons: useful, similar but different, unrelated, mine but
 not worth acting on); Paddle for payments and cancellations.
 
-## 10. Costs to watch
+## 11. Costs to watch
 
 - Fixed: Railway Pro, SerpApi plan, domain. About USD 45 to 50 a month in total at
   the time of writing (check the real invoices).
@@ -236,7 +304,7 @@ not worth acting on); Paddle for payments and cancellations.
   original fee).
 - Ads: at most USD 100 a month, and only through Ladder 1 rung C.
 
-## 11. Risks
+## 12. Risks
 
 | Risk | Where the answer is |
 | --- | --- |
