@@ -118,3 +118,22 @@ Turn it on in this order: `report` in the sandbox, read the log line
 `errors=` above 0 says which part Paddle refused (for example a query it does
 not accept); the other parts still ran.
 
+## 8. Deep scan queue
+
+A Deep scan normally runs inside the request. With `DEEP_SCAN_QUEUE=on` (Railway
+variables of the backend) the request only checks and charges the credit, then
+a background worker (the scheduler already in the backend) runs the scan and
+the browser polls for the result. Off by default.
+
+| Variable | Meaning |
+| --- | --- |
+| `DEEP_SCAN_QUEUE` | `off` (default) or `on`. Needs `SCAN_SCHEDULER_ENABLED` not set to false; otherwise the queue stays off. |
+| `DEEP_SCAN_STUCK_MINUTES` | a task still running after this long (a deploy or crash) is failed and its credit returned; default 20 |
+
+Rules: one active Deep scan per artwork, at most 3 per user; a failed or
+interrupted task always returns the credit (once); finished tasks are purged
+after 30 days. Table `deep_scan_tasks` is new (no foreign keys, existing tables
+untouched). To switch back, set `DEEP_SCAN_QUEUE=off`: tasks already queued are
+still finished by the worker only while it is on, so wait for the queue to
+empty first (`status` queued or running in `deep_scan_tasks`).
+

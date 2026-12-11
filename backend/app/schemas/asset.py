@@ -206,6 +206,28 @@ class AssetScanRead(BaseModel):
     credits_remaining: int | None = None
     credit_refunded: bool = False
 
+class DeepScanQueued(BaseModel):
+    """Answer to a Deep scan that was put in the background queue."""
+
+    queued: Literal[True] = True
+    task_id: int
+    status: Literal["queued", "running"]
+    credits_remaining: int | None = None
+
+
+class DeepScanTaskRead(BaseModel):
+    task_id: int
+    status: Literal["queued", "running", "done", "failed"]
+    # Where it stands in the line (1 = next or running), while it waits.
+    position: int | None = None
+    # Set when done.
+    result: AssetScanRead | None = None
+    # Set when failed; the credit is always returned for a failed task.
+    error: str | None = None
+    credit_refunded: bool = False
+    credits_remaining: int | None = None
+
+
 class MatchRecordUpdate(BaseModel):
     review_status: Literal[
         "reviewing",
