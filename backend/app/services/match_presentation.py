@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.plan_limits import get_plan_limits
 from app.models.match_record import MatchRecord
 from app.models.scan_job import ScanJob
-from app.schemas.asset import MatchRecordRead
+from app.schemas.asset import MatchRecordRead, SimilarImageRead
 from app.services.page_kind import classify_page
 
 
@@ -49,6 +49,28 @@ def deep_scan_job_ids(db: Session, job_ids: Iterable[int | None]) -> set[int]:
     return {
         job_id for job_id, provider in rows if is_deep_scan_provider(provider)
     }
+
+
+def build_similar_image_response(
+    similar,
+    *,
+    plan_type: str | None,
+) -> SimilarImageRead:
+    """Same plan rule as a match: where it was seen is locked on Free."""
+    unlocked = get_plan_limits(plan_type).reveals_match_source
+
+    return SimilarImageRead(
+        source_name=similar.source_name if unlocked else None,
+        source_url=similar.source_url if unlocked else None,
+        candidate_image_url=(
+            similar.candidate_image_url if unlocked else None
+        ),
+        candidate_page_url=(
+            similar.candidate_page_url if unlocked else None
+        ),
+        similarity_percent=similar.similarity_percent,
+        source_locked=not unlocked,
+    )
 
 
 def build_match_record_response(

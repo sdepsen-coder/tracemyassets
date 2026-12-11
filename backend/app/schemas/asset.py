@@ -177,6 +177,21 @@ class ScanDiagnosticsRead(BaseModel):
     provider_failures: int = 0
 
 
+class SimilarImageRead(BaseModel):
+    """
+    An image that looks close to the artwork but is NOT a confirmed copy.
+    Shown for the user to check; never a match record. Where it was found
+    follows the same plan rule as a match: hidden when source_locked.
+    """
+
+    source_name: str | None
+    source_url: str | None
+    candidate_image_url: str | None
+    candidate_page_url: str | None
+    similarity_percent: float
+    source_locked: bool
+
+
 class AssetScanRead(BaseModel):
     asset_id: int
     provider: str
@@ -184,6 +199,8 @@ class AssetScanRead(BaseModel):
     scan_job: ScanJobRead
     matches: list[MatchRecordRead]
     diagnostics: ScanDiagnosticsRead | None = None
+    # At most 5, only when no copy was confirmed. Not stored, not matches.
+    similar_images: list[SimilarImageRead] = []
     # Deep scans only: what the scan cost and what is left. credit_refunded
     # is true when no search could be made and the credit was given back.
     credits_remaining: int | None = None

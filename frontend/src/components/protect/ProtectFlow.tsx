@@ -859,6 +859,67 @@ export function ProtectFlow() {
                 <p className="mt-3 max-w-[520px] text-[16px] text-[var(--text-muted)]">
                   {noCopiesLine(scan.diagnostics)}
                 </p>
+                {(scan.similar_images?.length ?? 0) > 0 && (
+                  <section
+                    aria-labelledby="similar-images-heading"
+                    className="mt-6 w-full max-w-[520px] rounded-card border border-[var(--border)] p-4 text-left"
+                  >
+                    <h2
+                      id="similar-images-heading"
+                      className="font-heading text-[16px] font-semibold"
+                    >
+                      We could not confirm a copy.
+                    </h2>
+                    <p className="mt-1 text-[14px] leading-6 text-[var(--text-muted)]">
+                      These images look similar. Some may be edited versions
+                      of your work, others may be unrelated. Please check them
+                      yourself.
+                    </p>
+                    <ul className="mt-3 flex flex-col gap-2">
+                      {scan.similar_images?.map((item, index) => {
+                        const href =
+                          item.candidate_page_url ??
+                          item.source_url ??
+                          item.candidate_image_url;
+
+                        return (
+                          <li
+                            key={`${item.candidate_image_url ?? "locked"}-${index}`}
+                            className="flex items-center gap-3 rounded-xl border border-[var(--border)] px-3 py-2"
+                          >
+                            {item.candidate_image_url ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={item.candidate_image_url}
+                                alt=""
+                                className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                                onError={(event) => {
+                                  event.currentTarget.style.display = "none";
+                                }}
+                              />
+                            ) : null}
+                            <span className="min-w-0 flex-1 text-[14px] text-[var(--text-muted)]">
+                              {item.source_locked
+                                ? "Website hidden on your plan"
+                                : item.source_name || "Web page"}
+                            </span>
+                            {!item.source_locked && href && (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[14px] font-semibold text-[var(--primary)]"
+                              >
+                                Open
+                                <Icon name="open_in_new" className="text-[16px]" />
+                              </a>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                )}
                 <p className="mt-3 max-w-[520px] text-[15px] text-[var(--text-muted)]">
                   {monitoring?.enabled
                     ? "We'll keep watching and show you if anything appears."

@@ -87,12 +87,76 @@ class ScanDiagnostics:
         )
 
 
+# "Similar images": candidates that are not confirmed copies but look close
+# enough that the user may want to check them. They are shown only when the
+# scan confirmed no copy, are never recorded as matches, never trigger an
+# email, and cost no extra paid search. A whole-image hash of unrelated
+# pictures sits around 50 percent (65 percent is out of reach by chance for
+# all but about 1 in 150 pairs); unrelated pictures give at most about 4
+# consistent ORB points, so 10 is clearly above noise.
+MAX_SIMILAR_IMAGES = 5
+SIMILAR_MIN_PHASH_PERCENT = 65.0
+SIMILAR_MIN_ORB_INLIERS = 10
+
+
+@dataclass(frozen=True)
+class SimilarImage:
+    source_name: str
+    source_url: str | None
+    candidate_image_url: str | None
+    candidate_page_url: str | None
+    candidate_image_hash: str
+    similarity_percent: float
+    orb_inliers: int
+
+
+def is_reasonably_similar(
+    phash_similarity_percent: float, orb_inliers: int
+) -> bool:
+    return (
+        phash_similarity_percent >= SIMILAR_MIN_PHASH_PERCENT
+        or orb_inliers >= SIMILAR_MIN_ORB_INLIERS
+    )
+
+
+def pick_similar_images(pool: list[SimilarImage]) -> list[SimilarImage]:
+    """The closest few, without repeats and never padded to a number."""
+    chosen: list[SimilarImage] = []
+    seen_urls: set[str] = set()
+    seen_hashes: set[str] = set()
+
+    for item in sorted(
+        pool,
+        key=lambda i: (i.similarity_percent, i.orb_inliers),
+        reverse=True,
+    ):
+        if (
+            item.candidate_image_url in seen_urls
+            or item.candidate_image_hash in seen_hashes
+        ):
+            continue
+
+        if item.candidate_image_url:
+            seen_urls.add(item.candidate_image_url)
+
+        seen_hashes.add(item.candidate_image_hash)
+        chosen.append(item)
+
+        if len(chosen) >= MAX_SIMILAR_IMAGES:
+            break
+
+    return chosen
+
+
 @dataclass
 class ScanOutcome:
     scan_job: ScanJob
     matches: list[MatchRecord]
     provider_name: str
     diagnostics: ScanDiagnostics
+    # Close-looking images for the user to check; filled only when the
+    # scan confirmed no copy. Not matches, not stored.
+    similar_images: list[SimilarImage] | None = None
     # Matches this scan recorded for the first time (a re-discovery of a
     # match from an earlier scan does not count as new).
     new_match_count: int = 0
@@ -417,6 +481,7 @@ def run_scan_for_asset(
     )
 
     matches: list[MatchRecord] = []
+    similar_pool: list[SimilarImage] = []
     new_match_count = 0
     diagnostics = ScanDiagnostics(
         candidates=len(candidates),
@@ -510,6 +575,30 @@ def run_scan_for_asset(
             result.overall_signal,
         )
 
+        def _remember_as_similar() -> None:
+            if is_reasonably_similar(
+                result.phash_similarity_percent,
+                result.orb.homography_inliers,
+            ):
+                similar_pool.append(
+                    SimilarImage(
+                        source_name=candidate.source_name,
+                        source_url=candidate.source_url,
+                        candidate_image_url=candidate.candidate_image_url,
+                        candidate_page_url=candidate.candidate_page_url,
+                        candidate_image_hash=result.candidate_phash,
+                        similarity_percent=result.phash_similarity_percent,
+                        orb_inliers=result.orb.homography_inliers,
+                    )
+                )
+
+        if candidate.similar_only:
+            # Only "visually similar" according to the search engine: it
+            # can be shown for checking, but is never a match.
+            diagnostics.below_threshold += 1
+            _remember_as_similar()
+            continue
+
         # The user's threshold applies to whole-image similarity. A copy
         # that is cropped, framed or shown in a mockup scores low there
         # but is still the same artwork, so geometric evidence (see
@@ -526,6 +615,7 @@ def run_scan_for_asset(
 
         if not should_alert:
             diagnostics.below_threshold += 1
+            _remember_as_similar()
 
             # "Closest" describes only the rejected candidates, so it is
             # always below the user's threshold and reads consistently.
@@ -712,4 +802,7 @@ def run_scan_for_asset(
         provider_name=provider_name,
         diagnostics=diagnostics,
         new_match_count=new_match_count,
+        similar_images=(
+            [] if matches else pick_similar_images(similar_pool)
+        ),
     )

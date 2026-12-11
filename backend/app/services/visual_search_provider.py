@@ -54,6 +54,13 @@ class DiscoveredCandidate:
     are live listings (Amazon, Etsy) leave this False.
     """
 
+    similar_only: bool = False
+    """
+    True for images the search engine only calls "visually similar"
+    (not a match). The scan pipeline may show them as similar images for
+    the user to check, but never records them as matches.
+    """
+
 
 class VisualSearchProvider(Protocol):
     """

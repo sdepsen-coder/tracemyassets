@@ -65,6 +65,11 @@ CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 
 BUDGET_KEY = "vision"
 
+# visuallySimilarImages comes back in the same response as the matches, so
+# reading it costs no extra Vision call. Each one we look at does cost a
+# download inside the scan, so only the first few are passed on.
+MAX_SIMILAR_CANDIDATES = 8
+
 
 class GoogleVisionWebDetectionProvider:
     """
@@ -222,5 +227,31 @@ class GoogleVisionWebDetectionProvider:
                         candidate_image_bytes=None,
                     )
                 )
+
+        # Images Google only calls "visually similar". They are not matches:
+        # the scan pipeline may show the close ones for the user to check.
+        similar_added = 0
+
+        for image in web_detection.get("visuallySimilarImages", []):
+            if similar_added >= MAX_SIMILAR_CANDIDATES:
+                break
+
+            image_url = image.get("url")
+
+            if not image_url or image_url in seen_images:
+                continue
+
+            seen_images.add(image_url)
+            similar_added += 1
+            candidates.append(
+                DiscoveredCandidate(
+                    source_name="Google similar image",
+                    source_url=image_url,
+                    candidate_image_url=image_url,
+                    candidate_page_url=None,
+                    candidate_image_bytes=None,
+                    similar_only=True,
+                )
+            )
 
         return candidates
