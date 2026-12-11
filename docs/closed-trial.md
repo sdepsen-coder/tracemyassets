@@ -98,6 +98,21 @@ nothing to do with my artwork". Ask participants to press them on every result.
 The admin feedback tab then lists the verdicts. Count per participant and per
 scan type (a Deep scan tags its matches).
 
+To get those counts per participant and per scan type in one table, run the
+read-only report from the Railway shell of the backend service (so the database
+password never leaves Railway):
+
+```
+python scripts/trial_report.py
+python scripts/trial_report.py anna@example.com ben@example.com
+```
+
+A verdict whose artwork was deleted is counted as "unknown" scan type. The
+output contains e-mail addresses: keep it in the tracker, not in the repo.
+Verdicts exist only for matches; the "similar images" shown when no copy is
+confirmed are not stored and have no verdict buttons, so the trial does not
+measure them (ask participants about them in the survey instead).
+
 Treat the verdicts as the participant's opinion of each result. Where a result
 looks like a real copy, ask them to tell you what they found when they opened the
 page, so the count of real copies is the person's own judgement, not ours.
