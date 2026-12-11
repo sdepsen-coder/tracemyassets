@@ -46,7 +46,9 @@ SCAN_ROUND_LOCK_KEY = 7_316_041_201
 
 
 @contextmanager
-def scan_round_lock(bind: Engine) -> Iterator[bool]:
+def scan_round_lock(
+    bind: Engine, key: int = SCAN_ROUND_LOCK_KEY
+) -> Iterator[bool]:
     """
     Yield whether this instance may run a scan round now.
 
@@ -66,7 +68,7 @@ def scan_round_lock(bind: Engine) -> Iterator[bool]:
         acquired = bool(
             connection.scalar(
                 text("SELECT pg_try_advisory_lock(:key)"),
-                {"key": SCAN_ROUND_LOCK_KEY},
+                {"key": key},
             )
         )
         # A session-level lock outlives the transaction; committing
@@ -79,7 +81,7 @@ def scan_round_lock(bind: Engine) -> Iterator[bool]:
             if acquired:
                 connection.scalar(
                     text("SELECT pg_advisory_unlock(:key)"),
-                    {"key": SCAN_ROUND_LOCK_KEY},
+                    {"key": key},
                 )
                 connection.commit()
 
@@ -266,6 +268,31 @@ def purge_old_events_job() -> None:
         db.close()
 
 
+def paddle_reconcile_job() -> None:
+    """Compare our Paddle records with Paddle's (off unless PADDLE_RECONCILE)."""
+    if settings.paddle_reconcile_mode == "off":
+        return
+
+    from app.db.session import engine
+    from app.services import paddle_reconcile
+
+    db = SessionLocal()
+
+    try:
+        with scan_round_lock(
+            engine, paddle_reconcile.RECONCILE_LOCK_KEY
+        ) as acquired:
+            if acquired:
+                paddle_reconcile.reconcile(
+                    db, apply=settings.paddle_reconcile_mode == "apply"
+                )
+    except Exception:
+        db.rollback()
+        logger.exception("Paddle reconciliation failed.")
+    finally:
+        db.close()
+
+
 _scheduler: BackgroundScheduler | None = None
 
 
@@ -300,6 +327,14 @@ def start_scheduler() -> None:
         id="purge_old_events",
         next_run_time=datetime.now(timezone.utc) + timedelta(minutes=5),
     )
+    if settings.paddle_reconcile_mode != "off":
+        _scheduler.add_job(
+            paddle_reconcile_job,
+            "interval",
+            hours=settings.paddle_reconcile_interval_hours,
+            id="paddle_reconcile",
+            next_run_time=datetime.now(timezone.utc) + timedelta(minutes=10),
+        )
     _scheduler.start()
 
     logger.info(
