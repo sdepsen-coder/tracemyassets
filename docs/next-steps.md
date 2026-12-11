@@ -1,4 +1,4 @@
-# Next steps (handoff, 2026-10-18)
+# Next steps (handoff, 2026-10-18; status refreshed 2026-12-11)
 
 Plan agreed with the owner. Work top to bottom. Reply to the owner in
 Turkish; write everything in the repo in English. Do not invent numbers,
@@ -12,7 +12,25 @@ test or a real result.
 - Done: Postgres, Resend and SerpApi keys rotated.
 - Optional: check "TraceMyAssets" in the UK IPO trademark search.
 
-## B. Copy and honesty work (do now, no real user data needed)
+## Status on 2026-12-11
+- A and B are done (B item 3 is Table 2 in `docs/test-results.md`, which
+  measures verification and deliberately claims no catch rate per scan type).
+- D engineering items are done and merged, all **off by default**:
+  Vision error handling (live), similar images when no copy is confirmed
+  (live), Paddle reconciliation and the Deep scan queue (merged, switched on
+  by Railway variables only, see `docs/runbook.md` sections 7 and 8).
+- Nothing left in this file can be done without the owner: C needs real users
+  and real scans, and AI-polished letters need a paid Claude API key.
+
+### Switching the new features on (owner, Railway backend variables)
+| Order | Variable | First value | Check before the next step |
+| --- | --- | --- | --- |
+| 1 | `PADDLE_RECONCILE` | `report` (sandbox first) | log line `Paddle reconciliation: ...` with `errors=0` |
+| 2 | `PADDLE_RECONCILE` | `report` in production for a day | differences are real, not noise |
+| 3 | `PADDLE_RECONCILE` | `apply` | next run shows 0 differences |
+| 4 | `DEEP_SCAN_QUEUE` | `on` | one own Deep scan finishes and shows its result |
+
+## B. Copy and honesty work (done, kept for reference)
 Goal: the landing page explains the product honestly and sells the
 monitoring, not only the watermark. Files: `frontend/src/components/landing/
 LandingPage.tsx`, `frontend/src/app/pricing/page.tsx`, `help/page.tsx`.
@@ -54,15 +72,23 @@ render at phone width; no number or claim without a source in the repo.
 - Reviews (Trustpilot or similar) only real ones.
 
 ## D. Later
-- Use-case pages (Etsy sellers, photographers, illustrators) for SEO.
+- Done: use-case pages (`/for/...`) for SEO.
 - Case studies from beta users.
-- Plan-B content: guide pages for "my art was copied, what now".
-- Paddle periodic reconciliation, Deep-scan job queue.
+- Done: guide pages for "my art was copied, what now" (`/guides`); add more only from real questions.
+- Done: Paddle periodic reconciliation, Deep-scan job queue (off by default).
 - AI-polished complaint letters (backend calls the Claude API; never from
   the browser).
 - Not now: a decision-model vendor (Jev from TypeSafe AI) for classification.
   Revisit after launch if a decision step is measurably slow or costly.
 
+## Next, when the owner decides
+1. Closed trial with 5 to 10 artists: follow `docs/closed-trial.md` (the owner
+   sends every invitation).
+2. Real Standard and Deep scans on the owner's own artwork, then record the
+   results next to Table 2 and replace illustrations with real result screens.
+3. AI-polished complaint letters: needs a paid Claude API key in Railway and
+   the owner's go-ahead for the cost.
+
 ## How to start in Claude Code
 Open the Code tab, Environment: Local, folder = this repo. Start in Plan
-mode with: "Read CLAUDE.md and docs/next-steps.md, then plan section B."
+mode with: "Read CLAUDE.md and docs/next-steps.md, then plan the next step."
