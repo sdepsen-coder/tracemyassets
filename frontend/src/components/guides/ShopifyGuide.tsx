@@ -110,8 +110,8 @@ export function ShopifyGuide() {
           disable a store after a single instance of willful or egregious
           infringement. The page does not say how many notices that takes, so
           keep reporting each listing you find. See{" "}
-          <Link href="/blog/why-stolen-art-keeps-reappearing-on-print-on-demand-sites" className={LINK}>
-            why stolen art keeps reappearing
+          <Link href="/blog/why-copied-art-keeps-reappearing-on-print-on-demand-sites" className={LINK}>
+            why copied art keeps reappearing
           </Link>
           .
         </p>
