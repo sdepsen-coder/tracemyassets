@@ -3,7 +3,7 @@
 TraceMyAssets registers digital artworks, marks them with an invisible
 watermark and searches the web for possible copies. Owner: Semsi (architect,
 sole trader). Live at https://tracemyassets.com. Payments run on Paddle
-(sandbox for now).
+(live since October 2026).
 
 ## How to work with the owner
 - Talk to the owner in Turkish. Write everything in the project (code,
@@ -35,8 +35,9 @@ sole trader). Live at https://tracemyassets.com. Payments run on Paddle
   client, `next.config.js` proxies `/api/v1/*` to the backend.
 - Hosting: Railway. Backend in project `imaginative-wisdom` (volume at
   `/app/storage` holds the artwork files). Frontend and Postgres in
-  `supportive-warmth`. Backups need Railway Pro; until then take a manual
-  `pg_dump` before risky changes.
+  `supportive-warmth`. Postgres daily and weekly backups are on
+  (restore test passed 2026-10-31); still take a manual `pg_dump` before risky
+  changes.
 
 ## Look and feel
 - Cyber dark theme (dark is the default, `.light` switches it): colours are
@@ -71,6 +72,8 @@ sole trader). Live at https://tracemyassets.com. Payments run on Paddle
 ## What to work on next
 See `docs/next-steps.md` (agreed plan, launch blockers and the copy and
 honesty work).
+For any marketing, launch or content task read `claude/marketing.md` first;
+it says which skill in `.claude/skills/` to use.
 
 ## Domain rules worth knowing
 - Plans: Free $0 (automatic monitoring for 3 artworks, 10 manual Standard
@@ -108,7 +111,7 @@ honesty work).
 - Sentry reports backend errors only and never sends cookies, IP addresses,
   request bodies or user details.
 
-## Before going live with payments
-See `launch-checklist` in the project notes: create the live Paddle prices
-(4 plans, 3 packs), live API key, client token and webhook secret (Railway
-only), set `PADDLE_ENVIRONMENT=production`, update the `/refunds` notice.
+## Changing prices
+Paddle is live: a price change needs new live Paddle prices and the matching
+code, tests and this file in the same change. See `launch-checklist` in the
+project notes.

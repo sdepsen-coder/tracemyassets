@@ -5,13 +5,11 @@ Turkish; write everything in the repo in English. Do not invent numbers,
 testimonials or capabilities. Every claim on the site must be backed by a
 test or a real result.
 
-## A. Launch blockers (owner does these, not code)
-- Railway Pro for Postgres and backend-volume backups, then a restore test.
-  Until then do not accept real users' artworks.
-- Paddle Live: live prices (4 plans, 3 packs), API key, client token,
-  webhook destination and secret in Railway only, `PADDLE_ENVIRONMENT=production`,
-  payout details. Then update the `/refunds` notice.
-- Rotate the SerpApi and Resend keys that were pasted into chats earlier.
+## A. Launch blockers (closed, recorded 2026-10-31)
+- Done: Postgres daily and weekly backups on, restore test passed.
+- Done: Paddle live (`PADDLE_ENVIRONMENT=production`), a real purchase and
+  refund went through, `/refunds` notice updated.
+- Done: Postgres, Resend and SerpApi keys rotated.
 - Optional: check "TraceMyAssets" in the UK IPO trademark search.
 
 ## B. Copy and honesty work (do now, no real user data needed)

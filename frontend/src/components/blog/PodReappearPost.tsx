@@ -213,7 +213,7 @@ export function PodReappearPost() {
           If copies come back, the thing you can control is how fast you notice.
           TraceMyAssets checks the artworks you register on a schedule and shows
           possible matches for you to review. Scheduled scans run weekly or
-          monthly on the free plan and daily, weekly or monthly on the paid plans.
+          monthly on every plan, and can also run daily on the Extra plan.
           In our own tests, the visual comparison recognised copies that were
           resized, recompressed, recoloured or put into a screenshot, but only
           part of the time for small crops and small mockups, and it did not flag

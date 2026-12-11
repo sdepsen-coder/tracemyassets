@@ -54,7 +54,7 @@ production-ready. The sections below describe the current state.
   is refunded if the search could not run. New accounts get 5 welcome
   credits once; Pro and Extra add monthly credits; one-time credit packs
   can be bought.
-- Billing on Paddle (currently the sandbox): subscriptions for Pro and
+- Billing on Paddle (live): subscriptions for Pro and
   Extra, one-time credit packs, a verified and idempotent webhook, and
   refund/chargeback handling that takes back only unspent pack credits.
 - Daily and monthly caps on paid provider calls (SerpApi and Google
@@ -167,7 +167,7 @@ Enforced in `app/core/plan_limits.py`, not hardcoded elsewhere:
 | Plan | Price | Monitored assets | Scan frequencies | Manual Standard scans / month | Deep-scan credits | Match source shown |
 |---|---|---|---|---|---|---|
 | Free | $0 | up to 3 | weekly, monthly | 10 | 5 welcome credits, once | No — match strength stays visible, the source site is redacted |
-| Pro | $12.99/mo or $120/yr | up to 40 | daily, weekly, monthly | 40 | 15 per month | Yes |
+| Pro | $12.99/mo or $120/yr | up to 40 | weekly, monthly | 40 | 15 per month | Yes |
 | Extra | $29.99/mo or $240/yr | up to 100 | daily, weekly, monthly | 100 | 50 per month | Yes |
 
 Scheduled scans never count against the manual-scan limit. Monthly plan
@@ -188,8 +188,7 @@ monthly credits:
 | 25 credits | $9.99 |
 | 60 credits | $19.99 |
 
-Payments run on Paddle (the sandbox for now; live prices are set up before
-launch). Refunds and chargebacks take back only the unspent credits of a pack.
+Payments run on Paddle (live). Refunds and chargebacks take back only the unspent credits of a pack.
 
 ### Discovery providers
 

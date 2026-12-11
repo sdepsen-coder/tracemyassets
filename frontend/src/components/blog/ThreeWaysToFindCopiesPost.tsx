@@ -133,8 +133,8 @@ export function ThreeWaysToFindCopiesPost() {
         <p>
           Monitoring is the first way, done again and again for you. The
           artwork is searched on a schedule and you are told if something new
-          turns up. In TraceMyAssets the schedule is weekly or monthly on the
-          free plan and can be daily on the paid plans. After a scheduled scan we
+          turns up. In TraceMyAssets the schedule is weekly or monthly on every
+          plan and can also be daily on the Extra plan. After a scheduled scan we
           send an email with a count and a link, and nothing else, so the email
           itself does not show your work.
         </p>
