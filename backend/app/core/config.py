@@ -25,6 +25,13 @@ def parse_origins(value: str | None) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
+def parse_paddle_reconcile_mode(value: str | None) -> str:
+    """off, report or apply; anything else (or unset) is off."""
+    mode = (value or "").strip().lower()
+
+    return mode if mode in {"report", "apply"} else "off"
+
+
 def parse_paddle_environment(value: str | None) -> str:
     """"production" or "sandbox". "live" is accepted as another name for
     production (Paddle.js calls it "production", the checklist says so too);
@@ -165,6 +172,15 @@ class Settings:
             "PADDLE_CLIENT_TOKEN", ""
         ).strip()
         self.paddle_api_key = os.getenv("PADDLE_API_KEY", "").strip()
+        # Periodic check of our records against Paddle's (see
+        # services/paddle_reconcile.py): "off" (default), "report" (look and
+        # log what differs, change nothing) or "apply" (also repair it).
+        self.paddle_reconcile_mode = parse_paddle_reconcile_mode(
+            os.getenv("PADDLE_RECONCILE")
+        )
+        self.paddle_reconcile_interval_hours = max(
+            1, int(os.getenv("PADDLE_RECONCILE_INTERVAL_HOURS", "6"))
+        )
         self.paddle_webhook_secret = os.getenv(
             "PADDLE_WEBHOOK_SECRET", ""
         ).strip()

@@ -97,3 +97,24 @@ If the password really must change (for example after it leaked):
 When the problem is on our side or at the host and lasts more than a few minutes,
 say so briefly on the Support page or by email: what is affected, that it is being
 worked on, and when to check again. Do not promise a fix time you do not know.
+
+## 7. Paddle reconciliation (missed webhooks)
+
+Paddle webhooks can be missed (a deploy at the wrong moment, an outage). The
+job in `backend/app/services/paddle_reconcile.py` compares our subscriptions,
+payments and refunds with Paddle's API and repairs the difference with the same
+code the webhooks use. It never runs unless you turn it on, in Railway
+variables of the backend (`imaginative-wisdom`):
+
+| Variable | Meaning |
+| --- | --- |
+| `PADDLE_RECONCILE` | `off` (default), `report` (log what differs, change nothing) or `apply` (also repair) |
+| `PADDLE_RECONCILE_INTERVAL_HOURS` | how often, default 6 |
+| `PADDLE_API_KEY` | already needed for the customer portal; nothing new |
+
+Turn it on in this order: `report` in the sandbox, read the log line
+`Paddle reconciliation: ...` (it lists counts and never e-mail addresses), then
+`report` in production for a day, and only then `apply`. A line with
+`errors=` above 0 says which part Paddle refused (for example a query it does
+not accept); the other parts still ran.
+
