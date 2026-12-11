@@ -57,6 +57,7 @@ from app.schemas.asset import (
 from app.services.scan_runner import run_scan_for_asset
 from app.services.match_presentation import (
     build_match_record_response,
+    build_similar_image_response,
     is_deep_scan_provider,
 )
 from app.services.scheduler import last_completed_scan_at
@@ -531,6 +532,12 @@ def _execute_scan(
             diagnostics=ScanDiagnosticsRead(
                 **dataclasses.asdict(outcome.diagnostics)
             ),
+            similar_images=[
+                build_similar_image_response(
+                    similar, plan_type=user.plan_type
+                )
+                for similar in (outcome.similar_images or [])
+            ],
         )
 
         db.commit()

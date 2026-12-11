@@ -458,6 +458,17 @@ export type UsageInfo = {
   };
 };
 
+/** Looks close to the artwork but is NOT a confirmed copy. Not a match. */
+export type SimilarImage = {
+  source_name: string | null;
+  source_url: string | null;
+  candidate_image_url: string | null;
+  candidate_page_url: string | null;
+  similarity_percent: number;
+  /** Where it was seen is hidden on plans that hide match sources. */
+  source_locked: boolean;
+};
+
 export type AssetScan = {
   asset_id: number;
   provider: string;
@@ -465,6 +476,8 @@ export type AssetScan = {
   scan_job: ScanJob;
   matches: MatchRecord[];
   diagnostics?: ScanDiagnostics | null;
+  /** At most 5, only when no copy was confirmed. */
+  similar_images?: SimilarImage[];
   // Deep scans only.
   credits_remaining?: number | null;
   credit_refunded?: boolean;
