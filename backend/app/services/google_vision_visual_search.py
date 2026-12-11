@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 
 import google.auth
@@ -64,6 +65,36 @@ CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 
 
 BUDGET_KEY = "vision"
+
+logger = logging.getLogger(__name__)
+
+MAX_ERROR_MESSAGE_CHARS = 300
+
+
+class VisionResponseError(RuntimeError):
+    """Vision answered HTTP 200 but reported a failure for the image.
+
+    Raised so the scan runner counts this provider as failed, instead of
+    reading the empty result as "the search returned no pages".
+    """
+
+
+def _describe_vision_error(error: object) -> str:
+    """A short, secret-free description of a Vision `error` object.
+
+    Only the numeric code and the message are used (never the request or
+    the response body), and the message is truncated.
+    """
+    if not isinstance(error, dict):
+        return "unrecognised error object"
+
+    code = error.get("code")
+    message = str(error.get("message") or "").strip()
+
+    if len(message) > MAX_ERROR_MESSAGE_CHARS:
+        message = message[:MAX_ERROR_MESSAGE_CHARS] + "..."
+
+    return f"code={code!r} message={message!r}"
 
 
 class GoogleVisionWebDetectionProvider:
@@ -167,7 +198,31 @@ class GoogleVisionWebDetectionProvider:
             )
 
         payload = response.json()
-        web_detection = payload["responses"][0].get("webDetection", {})
+        responses = payload.get("responses") or []
+
+        if not responses:
+            logger.error(
+                "Vision returned no responses entry for asset_id=%s",
+                asset_id,
+            )
+            raise VisionResponseError("Vision returned no response entry")
+
+        first_response = responses[0] or {}
+
+        # Vision can answer HTTP 200 and still report a failure for the
+        # image inside responses[0]["error"].
+        if first_response.get("error"):
+            description = _describe_vision_error(first_response["error"])
+            logger.error(
+                "Vision reported an error for asset_id=%s: %s",
+                asset_id,
+                description,
+            )
+            raise VisionResponseError(
+                f"Vision reported an error ({description})"
+            )
+
+        web_detection = first_response.get("webDetection", {})
 
         candidates: list[DiscoveredCandidate] = []
 
