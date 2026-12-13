@@ -49,7 +49,7 @@ type Scene = {
 const SCENES: Scene[] = [
   {
     lines: ["Find where", "your art", "is being copied."],
-    body: "An invisible watermark and regular scans of the public web, for illustrators, photographers and designers. Free for up to 3 artworks.",
+    body: "An invisible watermark and regular scans of the public web, for illustrators, photographers and designers. Free for up to 3 artworks, no card needed.",
     still: 0,
   },
   {

@@ -13,6 +13,7 @@ def initialize_database() -> None:
         match,
         match_record,
         monitoring,
+        onboarding_nudge,
         paddle,
         password_reset,
         provider_usage,

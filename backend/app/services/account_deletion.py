@@ -31,6 +31,7 @@ from app.models.email_verification import (
 )
 from app.models.feedback import FeedbackEntry
 from app.models.match import Match
+from app.models.onboarding_nudge import OnboardingNudge
 from app.models.paddle import PaddleSubscription
 from app.models.password_reset import PasswordResetToken
 from app.models.session_cutoff import SessionCutoff
@@ -139,6 +140,7 @@ def delete_account(db: Session, user: User) -> list[Path]:
     db.execute(delete(VerifiedUser).where(VerifiedUser.user_id == user_id))
     db.execute(delete(SessionCutoff).where(SessionCutoff.user_id == user_id))
     db.execute(delete(UserSuspension).where(UserSuspension.user_id == user_id))
+    db.execute(delete(OnboardingNudge).where(OnboardingNudge.user_id == user_id))
     db.execute(delete(SignupKey).where(SignupKey.user_id == user_id))
     db.execute(
         delete(SignupAttribution).where(SignupAttribution.user_id == user_id)

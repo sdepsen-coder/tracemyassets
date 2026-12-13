@@ -67,6 +67,11 @@ class Settings:
         self.deep_scan_queue_enabled = os.getenv(
             "DEEP_SCAN_QUEUE", "off"
         ).strip().lower() in {"on", "true", "1", "yes"}
+        # One email to an account that signed up but never uploaded an
+        # artwork (see services/onboarding_nudge.py). Off by default.
+        self.onboarding_nudge_enabled = os.getenv(
+            "ONBOARDING_NUDGE", "off"
+        ).strip().lower() in {"on", "true", "1", "yes"}
         # A task still "running" after this long lost its worker (a deploy
         # or a crash): it is failed and the credit returned.
         self.deep_scan_stuck_minutes = max(

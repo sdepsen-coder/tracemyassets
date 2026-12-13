@@ -322,6 +322,27 @@ def paddle_reconcile_job() -> None:
         db.close()
 
 
+def onboarding_nudge_job() -> None:
+    """Send the one-time "your first scan" email (off unless ONBOARDING_NUDGE)."""
+    if not settings.onboarding_nudge_enabled:
+        return
+
+    from app.db.session import engine
+    from app.services import onboarding_nudge
+
+    db = SessionLocal()
+
+    try:
+        with scan_round_lock(engine, onboarding_nudge.NUDGE_LOCK_KEY) as acquired:
+            if acquired:
+                onboarding_nudge.send_due_nudges(db)
+    except Exception:
+        db.rollback()
+        logger.exception("Onboarding nudge round failed.")
+    finally:
+        db.close()
+
+
 _scheduler: BackgroundScheduler | None = None
 
 
@@ -372,6 +393,16 @@ def start_scheduler() -> None:
             hours=24,
             id="deep_scan_queue_purge",
             next_run_time=datetime.now(timezone.utc) + timedelta(minutes=7),
+        )
+    if settings.onboarding_nudge_enabled:
+        _scheduler.add_job(
+            onboarding_nudge_job,
+            "interval",
+            hours=1,
+            id="onboarding_nudge",
+            max_instances=1,
+            coalesce=True,
+            next_run_time=datetime.now(timezone.utc) + timedelta(minutes=12),
         )
     if settings.paddle_reconcile_mode != "off":
         _scheduler.add_job(

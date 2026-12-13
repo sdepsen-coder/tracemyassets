@@ -115,6 +115,8 @@ it says which skill in `.claude/skills/` to use.
 - Admin pages are hidden (404) for non-admins and need a recent Google
   sign-in. `ADMIN_EMAILS` lists the admins.
 - Email goes through the Resend HTTPS API (Railway blocks SMTP).
+- Onboarding nudge: one email 24-72h after signup to verified accounts with
+  no artwork (`ONBOARDING_NUDGE=on`, default off; see `docs/runbook.md`).
 - Sentry reports backend errors only and never sends cookies, IP addresses,
   request bodies or user details.
 

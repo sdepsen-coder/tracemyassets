@@ -137,3 +137,12 @@ untouched). To switch back, set `DEEP_SCAN_QUEUE=off`: tasks already queued are
 still finished by the worker only while it is on, so wait for the queue to
 empty first (`status` queued or running in `deep_scan_tasks`).
 
+## 9. Onboarding email (off by default)
+One email, once per account, to an address that signed up 24 to 72 hours ago
+and has not uploaded an artwork (`services/onboarding_nudge.py`). It needs
+`RESEND_API_KEY`, a confirmed address (when verification is required) and
+`ONBOARDING_NUDGE=on` in the Railway backend variables. Nothing is sent
+while it is off. To stop it, set the variable back to `off`; accounts that
+already got the email are kept in `onboarding_nudges` and never get a second.
+Check the Railway log for `Onboarding nudge sent to N account(s)`.
+
