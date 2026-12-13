@@ -38,7 +38,7 @@ production-ready. The sections below describe the current state.
 - Monitoring: per-asset scan frequency (daily/weekly/monthly) and alert
   threshold, enforced per plan (see "Plans" below).
 - Automated scanning via a background scheduler (APScheduler), plus an
-  on-demand "Standard scan" endpoint (limited per month on Free/Pro/Extra).
+  on-demand "Standard scan" endpoint (limited per month on every plan).
 - Online candidate discovery, with every candidate re-verified through the
   app's own pHash + watermark + ORB pipeline before it becomes a match —
   a discovery provider only ever supplies *candidate locations*, never the
@@ -67,7 +67,7 @@ production-ready. The sections below describe the current state.
 - Match review workflow: each match carries a review status (new /
   reviewing / confirmed / dismissed / archived) and optional notes, set by
   the user.
-- Plan-based limits (Free / Pro / Extra), enforced server-side, not just in
+- Plan-based limits (Free / Starter / Plus / Pro / Extra), enforced server-side, not just in
   the UI.
 
 ### Known limitations of the discovery providers
@@ -167,8 +167,10 @@ Enforced in `app/core/plan_limits.py`, not hardcoded elsewhere:
 | Plan | Price | Monitored assets | Scan frequencies | Manual Standard scans / month | Deep-scan credits | Match source shown |
 |---|---|---|---|---|---|---|
 | Free | $0 | up to 3 | weekly, monthly | 10 | 5 welcome credits, once | No — match strength stays visible, the source site is redacted |
-| Pro | $12.99/mo or $120/yr | up to 40 | weekly, monthly | 40 | 15 per month | Yes |
-| Extra | $29.99/mo or $240/yr | up to 100 | daily, weekly, monthly | 100 | 50 per month | Yes |
+| Starter | $4.99/mo or $49/yr | up to 10 | weekly, monthly | 20 | 15 per month | Yes |
+| Plus | $9.99/mo or $99/yr | up to 20 | weekly, monthly | 30 | 30 per month | Yes |
+| Pro | $12.99/mo or $120/yr | up to 30 | weekly, monthly | 45 | 60 per month | Yes |
+| Extra (sold as "Studio") | $29.99/mo or $240/yr | up to 70 | daily, weekly, monthly | 100 | 150 per month | Yes |
 
 Scheduled scans never count against the manual-scan limit. Monthly plan
 credits do not carry over. Prices are recognised by amount and interval in
@@ -184,9 +186,11 @@ monthly credits:
 
 | Pack | Price |
 |---|---|
-| 10 credits | $4.99 |
-| 25 credits | $9.99 |
-| 60 credits | $19.99 |
+| 10 credits | $5.99 |
+| 25 credits | $12.99 |
+| 60 credits | $26.99 |
+
+A pack costs more per credit than any plan, on purpose.
 
 Payments run on Paddle (live). Refunds and chargebacks take back only the unspent credits of a pack.
 

@@ -25,7 +25,7 @@ import {
 import { Badge, ErrorLine, inputClass, smallButton } from "./ui";
 
 // Plan names the server accepts (see PLAN_LIMITS on the backend).
-const PLANS = ["Free", "Pro", "Extra", "Internal"];
+const PLANS = ["Free", "Starter", "Plus", "Pro", "Extra", "Internal"];
 
 const SECTIONS = [
   ["profile", "Profile"],

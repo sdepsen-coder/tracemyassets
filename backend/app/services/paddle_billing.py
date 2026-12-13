@@ -45,8 +45,8 @@ from app.services.plan_credits import ACCESS_STATUSES, grant_due_plan_credits
 
 logger = logging.getLogger("tracemyassets.paddle")
 
-PAID_PLANS = ("Pro", "Extra")
-PLAN_RANK = {"Free": 0, "Pro": 1, "Extra": 2}
+PAID_PLANS = ("Starter", "Plus", "Pro", "Extra")
+PLAN_RANK = {"Free": 0, "Starter": 1, "Plus": 2, "Pro": 3, "Extra": 4}
 
 
 def billing_enabled() -> bool:
@@ -130,9 +130,13 @@ def _aware(value: datetime | None) -> datetime | None:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
-# What our four prices are, by amount (minor units, USD) and interval.
+# What our eight prices are, by amount (minor units, USD) and interval.
 # Lets the app recognise them without anyone copying price ids around.
 PRICE_CATALOG: dict[tuple[int, str], tuple[str, str]] = {
+    (499, "month"): ("Starter", "month"),
+    (4900, "year"): ("Starter", "year"),
+    (999, "month"): ("Plus", "month"),
+    (9900, "year"): ("Plus", "year"),
     (1299, "month"): ("Pro", "month"),
     (12000, "year"): ("Pro", "year"),
     (2999, "month"): ("Extra", "month"),
@@ -180,9 +184,9 @@ def classify_price(price: Any) -> tuple[str, str] | None:
 
 # One-time Deep scan credit packs, by amount (minor units, USD) -> credits.
 PACK_CATALOG: dict[int, int] = {
-    499: 10,
-    999: 25,
-    1999: 60,
+    599: 10,
+    1299: 25,
+    2699: 60,
 }
 
 

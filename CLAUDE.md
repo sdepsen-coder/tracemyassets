@@ -76,17 +76,24 @@ For any marketing, launch or content task read `claude/marketing.md` first;
 it says which skill in `.claude/skills/` to use.
 
 ## Domain rules worth knowing
-- Plans: Free $0 (automatic monitoring for 3 artworks, 10 manual Standard
-  scans a month, source links hidden, 5 welcome Deep-scan credits once), Pro
-  $12.99/mo or $120/yr (monitoring for 40 artworks, 40 manual Standard scans,
-  15 Deep credits a month), Extra $29.99/mo or $240/yr (monitoring for 100
-  artworks, 100 manual Standard scans, 50 Deep credits a month). The artwork
-  limit counts artworks with automatic monitoring on, not uploads; manual
-  scans and Deep credits belong to the account and work on any artwork.
-  Monthly plan credits do not carry over. Raised on 2026-11-16 (Standard /
-  Deep was 5/3, 30/10, 100/40); prices unchanged, so no Paddle change.
+- Plans (restructured 2026-12-13, branch `feat/pricing-and-upgrade-0050`;
+  needs the new Paddle prices, see `docs/pricing-change-2026-12.md`): Free $0
+  (automatic monitoring for 3 artworks, 10 manual Standard scans a month,
+  source links hidden, 5 welcome Deep-scan credits once), Starter $4.99/mo or
+  $49/yr (10 artworks, 20 manual Standard scans, 15 Deep credits a month),
+  Plus $9.99/mo or $99/yr (20 artworks, 30 Standard, 30 Deep), Pro $12.99/mo
+  or $120/yr (30 artworks, 45 Standard, 60 Deep), Extra $29.99/mo or $240/yr
+  (70 artworks, 100 Standard, 150 Deep, the only plan with daily scans). The
+  stored plan name of the top plan stays "Extra" (database rows, Paddle
+  recognition); customers see it as "Studio" (`planLabel` in
+  `frontend/src/lib/plans.ts`). Source links, the reporting guide and the
+  letters are on every paid plan. The artwork limit counts artworks with
+  automatic monitoring on, not uploads; manual scans and Deep credits belong
+  to the account and work on any artwork. Monthly plan credits do not carry
+  over.
 - Credit packs (one-time, never expire, spent after plan credits): 10 for
-  $4.99, 25 for $9.99, 60 for $19.99.
+  $5.99, 25 for $12.99, 60 for $26.99. A pack must always cost more per
+  credit than any plan (the cheapest plan credit is $0.33).
 - Each finished scan keeps why its candidates did or did not become matches
   (counts only, no addresses) in `scan_diagnostics`; the admin shows it under
   each artwork. Scans from before 2026-11-16 and failed scans have none.

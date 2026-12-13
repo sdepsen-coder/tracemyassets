@@ -30,7 +30,7 @@ class BillingConfigRead(BaseModel):
     enabled: bool
     environment: str
     client_token: str
-    # {"Pro": {"month": "pri_...", "year": "pri_..."}, "Extra": {...}}
+    # {"Starter": {"month": "pri_...", "year": "pri_..."}, "Plus": {...}, "Pro": {...}, "Extra": {...}}
     prices: dict[str, dict[str, str]]
     # One-time Deep scan credit packs, small first.
     packs: list[CreditPackRead] = []

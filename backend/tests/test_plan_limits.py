@@ -39,15 +39,44 @@ class GetPlanLimitsTests(unittest.TestCase):
         self.assertEqual(get_plan_limits(None), PLAN_LIMITS["Free"])
 
     def test_paid_plan_artwork_limits_match_the_pricing_page(self) -> None:
-        # frontend/src/lib/plans.ts lists monitoring for "up to 40" / "up to 100".
-        self.assertEqual(get_plan_limits("Pro").max_monitored_assets, 40)
-        self.assertEqual(get_plan_limits("Extra").max_monitored_assets, 100)
+        # frontend/src/lib/plans.ts lists monitoring for up to 10 (Starter),
+        # 20 (Plus), 30 (Pro) and 70 (Extra, sold as "Studio") artworks.
+        self.assertEqual(get_plan_limits("Starter").max_monitored_assets, 10)
+        self.assertEqual(get_plan_limits("Plus").max_monitored_assets, 20)
+        self.assertEqual(get_plan_limits("Pro").max_monitored_assets, 30)
+        self.assertEqual(get_plan_limits("Extra").max_monitored_assets, 70)
 
     def test_monthly_deep_scan_credits_match_the_pricing_page(self) -> None:
-        # frontend/src/lib/plans.ts lists 15 (Pro) and 50 (Extra) a month.
+        # frontend/src/lib/plans.ts lists 15 (Starter), 30 (Plus), 60 (Pro)
+        # and 150 (Extra, sold as "Studio") a month.
         self.assertEqual(get_plan_limits("Free").monthly_deep_scan_credits, 0)
-        self.assertEqual(get_plan_limits("Pro").monthly_deep_scan_credits, 15)
-        self.assertEqual(get_plan_limits("Extra").monthly_deep_scan_credits, 50)
+        self.assertEqual(get_plan_limits("Starter").monthly_deep_scan_credits, 15)
+        self.assertEqual(get_plan_limits("Plus").monthly_deep_scan_credits, 30)
+        self.assertEqual(get_plan_limits("Pro").monthly_deep_scan_credits, 60)
+        self.assertEqual(get_plan_limits("Extra").monthly_deep_scan_credits, 150)
+
+    def test_manual_scans_match_the_pricing_page(self) -> None:
+        self.assertEqual(get_plan_limits("Free").manual_scans_per_month, 10)
+        self.assertEqual(get_plan_limits("Starter").manual_scans_per_month, 20)
+        self.assertEqual(get_plan_limits("Plus").manual_scans_per_month, 30)
+        self.assertEqual(get_plan_limits("Pro").manual_scans_per_month, 45)
+        self.assertEqual(get_plan_limits("Extra").manual_scans_per_month, 100)
+
+    def test_every_step_up_gives_at_least_as_much(self) -> None:
+        order = ["Free", "Starter", "Plus", "Pro", "Extra"]
+
+        for lower, higher in zip(order, order[1:]):
+            a, b = get_plan_limits(lower), get_plan_limits(higher)
+
+            self.assertGreaterEqual(b.max_monitored_assets, a.max_monitored_assets)
+            self.assertGreaterEqual(b.manual_scans_per_month, a.manual_scans_per_month)
+            self.assertGreaterEqual(b.monthly_deep_scan_credits, a.monthly_deep_scan_credits)
+
+    def test_only_free_hides_the_match_source(self) -> None:
+        for plan in ("Starter", "Plus", "Pro", "Extra"):
+            self.assertTrue(get_plan_limits(plan).reveals_match_source)
+
+        self.assertFalse(get_plan_limits("Free").reveals_match_source)
 
     def test_pro_allows_more_assets_than_free(self) -> None:
         self.assertGreater(

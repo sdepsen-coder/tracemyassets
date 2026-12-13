@@ -66,7 +66,7 @@ function loadPaddle(config: BillingConfig): Promise<PaddleGlobal> {
   return ready;
 }
 
-export type PaidPlan = "Pro" | "Extra";
+export type PaidPlan = "Starter" | "Plus" | "Pro" | "Extra";
 export type Interval = "month" | "year";
 
 export async function startCheckout(

@@ -21,7 +21,7 @@ import { UserDetailView } from "./UserDetail";
 
 const PAGE_SIZE = 50;
 
-const PLAN_FILTERS = ["Free", "Pro", "Extra", "Internal"];
+const PLAN_FILTERS = ["Free", "Starter", "Plus", "Pro", "Extra", "Internal"];
 
 // Values the server accepts for ?subscription= (see admin.py).
 const SUBSCRIPTION_FILTERS: Array<[string, string]> = [

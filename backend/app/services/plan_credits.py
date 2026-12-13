@@ -87,7 +87,7 @@ def grant_due_plan_credits(
 
     # Someone who ended up with more than one subscription (two checkouts)
     # still gets one plan's credits: the highest plan, the oldest first.
-    rank = {"Pro": 1, "Extra": 2}
+    rank = {"Starter": 1, "Plus": 2, "Pro": 3, "Extra": 4}
     subscriptions = [
         item
         for item in subscriptions

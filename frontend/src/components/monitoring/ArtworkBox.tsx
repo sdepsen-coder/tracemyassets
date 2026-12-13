@@ -318,7 +318,7 @@ export function ArtworkBox({
                           key={option}
                           type="button"
                           disabled={locked || saving}
-                          title={locked ? "Daily scans come with Extra" : undefined}
+                          title={locked ? "Daily scans come with Studio" : undefined}
                           onClick={() => {
                             setMenuOpen(false);
                             void saveMonitoring(true, option);

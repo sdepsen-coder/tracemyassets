@@ -9,7 +9,7 @@ import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: `Pricing — ${SITE_NAME}`,
-  description: `Free, Pro and Extra plans for ${SITE_NAME}: how many artworks, scans and Deep scan credits each includes.`,
+  description: `Free, Starter, Plus, Pro and Studio plans for ${SITE_NAME}: how many artworks, scans and Deep scan credits each includes.`,
   alternates: { canonical: "/pricing" },
 };
 
@@ -22,27 +22,27 @@ const QUESTIONS: Array<{ question: string; answer: string }> = [
   {
     question: "When can I upgrade?",
     answer:
-      "Create a free account, then choose Pro or Extra on this page. Nothing is charged until you confirm in the payment window.",
+      "Create a free account, then choose Starter, Plus, Pro or Studio on this page. Nothing is charged until you confirm in the payment window.",
   },
   {
     question: "What is a Deep scan, and what are credits?",
     answer:
-      "A Deep scan searches further than a Standard scan, using Google Lens for exact matches of your image. Each Deep scan uses one credit. New accounts get 5 credits once, Pro adds 15 every month and Extra adds 50. You can also buy packs of 10, 25 or 60 credits. Pack credits never expire, while monthly plan credits do not carry over.",
+      "A Standard scan looks for public pages that show your image. A Deep scan searches further, using Google Lens for exact matches of your image, and uses one credit. New accounts get 5 credits once; Starter adds 15 every month, Plus 30, Pro 60 and Studio 150. You can also buy packs of 10, 25 or 60 credits, which cost more per scan than a plan. Pack credits never expire, while monthly plan credits do not carry over.",
   },
   {
     question: "How often are my artworks scanned automatically?",
     answer:
-      "Free and Pro accounts can choose weekly or monthly. Extra can also choose daily. When a scheduled scan finds something new, we email you a count and a link to your matches.",
+      "Free, Starter, Plus and Pro accounts can choose weekly or monthly. Studio can also choose daily. When a scheduled scan finds something new, we email you a count and a link to your matches.",
   },
   {
     question: "Is there a yearly option?",
     answer:
-      "Yes. Pro is $120 a year and Extra is $240 a year, instead of paying month by month. Use the Monthly / Yearly switch above the plans to compare.",
+      "Yes. Starter is $49 a year, Plus $99, Pro $120 and Studio $240, instead of paying month by month. Use the Monthly / Yearly switch above the plans to compare.",
   },
   {
     question: "Why is the source hidden on Free?",
     answer:
-      "On Free you still see that a possible copy exists and how strong the signal is, so you can judge whether it matters. Pro and Extra also show the page where it was found.",
+      "On Free you still see that a possible copy exists and how strong the signal is, so you can judge whether it matters. Every paid plan also shows the page where it was found, with a link, and the guide and letters for reporting it.",
   },
   {
     question: "What about cancelling and refunds?",
@@ -55,9 +55,9 @@ export default function PricingPage() {
   return (
     <LegalPage title="Pricing" wide active="pricing">
       <p className="max-w-2xl text-[15px] leading-relaxed text-[var(--text-muted)]">
-        Start free and see what {SITE_NAME} finds for your work. Paid plans
-        add room for more artworks, more scans and the exact pages where your
-        images appear.
+        Start free and see whether {SITE_NAME} finds copies of your work. Paid
+        plans show the exact page where each copy appears, and add room for
+        more artworks and more scans.
       </p>
 
       <PlanCards />
@@ -69,7 +69,7 @@ export default function PricingPage() {
         <p className="max-w-2xl text-[14px] leading-relaxed text-[var(--text-muted)]">
           Buy extra Deep scan credits whenever you like, with or without a
           plan. They are a one-time payment and never expire; monthly plan
-          credits are used first.
+          credits are used first. A plan costs less per scan than a pack.
         </p>
         <CreditPacks showSignedOutHint />
       </section>

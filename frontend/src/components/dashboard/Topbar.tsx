@@ -8,6 +8,7 @@ import { Wordmark } from "@/components/app/brand";
 import { AccountMenu } from "@/components/dashboard/AccountMenu";
 import { useAuth } from "@/components/AuthGate";
 import { api, type MatchSummary } from "@/lib/api";
+import { trackEvent } from "@/lib/track";
 import { Icon } from "./Icon";
 import { VerifyEmailBanner } from "./VerifyEmailBanner";
 
@@ -53,6 +54,8 @@ function MatchCountBadge({ count }: { count: number }) {
 export function Topbar() {
   const { user } = useAuth();
   const pathname = usePathname() ?? "/";
+  // The top plan (and the founder's Internal account) has nothing to upgrade to.
+  const canUpgrade = user.plan_type !== "Extra" && user.plan_type !== "Internal";
 
   const [newMatchCount, setNewMatchCount] = useState(0);
   useEffect(() => {
@@ -119,12 +122,16 @@ export function Topbar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <Link
-            href="/pricing"
-            className="hidden h-10 items-center rounded-lg px-3.5 text-[14px] text-[var(--text-muted)] transition hover:text-[var(--text)] sm:inline-flex"
-          >
-            Pricing
-          </Link>
+          {canUpgrade && (
+            <Link
+              href="/pricing#plans"
+              data-testid="topbar-upgrade"
+              onClick={() => trackEvent("upgrade_click", { placement: "topbar" })}
+              className="hidden h-10 items-center rounded-xl border border-[var(--border-glow)] px-3.5 text-[14px] font-semibold text-[var(--primary)] transition hover:bg-[var(--primary-soft)] sm:inline-flex"
+            >
+              Upgrade
+            </Link>
+          )}
 
           <Link
             href="/protect"
