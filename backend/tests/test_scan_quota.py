@@ -115,7 +115,7 @@ class ManualScanQuotaTests(base.EndpointTestCase):
         asset = self._asset(user=pro)
 
         self.assertEqual(self.usage()["plan_type"], "Pro")
-        self.assertEqual(self.usage()["manual_scans"]["limit"], 40)
+        self.assertEqual(self.usage()["manual_scans"]["limit"], 45)
         self.assertEqual(
             self.client.post(f"/api/v1/assets/{asset.id}/scan").status_code, 200
         )

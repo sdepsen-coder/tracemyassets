@@ -631,6 +631,30 @@ class PriceDiscoveryTests(PaddleCase):
         self.assertIsNone(paddle_billing.classify_price(other))
         self.assertIsNone(paddle_billing.classify_price(price("pri_r", "1300", "month")))
 
+    def test_all_eight_prices_are_recognised_by_amount_and_interval(self) -> None:
+        expected = {
+            ("499", "month"): ("Starter", "month"),
+            ("4900", "year"): ("Starter", "year"),
+            ("999", "month"): ("Plus", "month"),
+            ("9900", "year"): ("Plus", "year"),
+            ("1299", "month"): ("Pro", "month"),
+            ("12000", "year"): ("Pro", "year"),
+            ("2999", "month"): ("Extra", "month"),
+            ("24000", "year"): ("Extra", "year"),
+        }
+
+        for (amount, interval), plan in expected.items():
+            self.assertEqual(
+                paddle_billing.classify_price(price("pri_x", amount, interval)),
+                plan,
+            )
+
+    def test_plan_ranks_rise_with_the_price(self) -> None:
+        ranks = [paddle_billing.PLAN_RANK[name] for name in ("Free", "Starter", "Plus", "Pro", "Extra")]
+
+        self.assertEqual(ranks, sorted(ranks))
+        self.assertEqual(len(set(ranks)), 5)
+
 
 class DeletionTests(PaddleCase):
     def test_deleting_an_account_cancels_the_subscription_first(self) -> None:

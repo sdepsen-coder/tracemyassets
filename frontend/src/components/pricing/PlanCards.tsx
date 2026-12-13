@@ -10,7 +10,7 @@ import {
   type BillingConfig,
   type BillingStatus,
 } from "@/lib/api";
-import { startCheckout } from "@/lib/billing";
+import { startCheckout, type PaidPlan } from "@/lib/billing";
 import { PLANS, yearlySavingPercent } from "@/lib/plans";
 
 type PlanCardsProps = {
@@ -19,6 +19,9 @@ type PlanCardsProps = {
 };
 
 type Billing = "monthly" | "yearly";
+
+/** The short list on the home page: the entry, the best-seller and the top plan. */
+const COMPACT_PLAN_IDS = ["free", "pro", "extra"];
 
 function dollars(amount: number): string {
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
@@ -60,7 +63,7 @@ export function PlanCards({ compact = false }: PlanCardsProps) {
     return () => controller.abort();
   }, []);
 
-  async function choose(planId: "pro" | "extra") {
+  async function choose(planId: string, planType: PaidPlan) {
     if (!config || !account) return;
 
     setError("");
@@ -69,7 +72,7 @@ export function PlanCards({ compact = false }: PlanCardsProps) {
     try {
       await startCheckout(
         config,
-        planId === "pro" ? "Pro" : "Extra",
+        planType,
         billing === "yearly" ? "year" : "month",
         { user_id: account.user_id, email: account.email },
       );
@@ -115,8 +118,18 @@ export function PlanCards({ compact = false }: PlanCardsProps) {
 
       </div>
 
-      <div data-testid="plan-cards" className="grid gap-5 md:grid-cols-3">
-        {PLANS.map((plan) => {
+      <div
+        id="plans"
+        data-testid="plan-cards"
+        className={
+          compact
+            ? "grid gap-5 md:grid-cols-3"
+            : "grid gap-4 md:grid-cols-2 xl:relative xl:left-1/2 xl:w-[min(1180px,calc(100vw-48px))] xl:-translate-x-1/2 xl:grid-cols-5"
+        }
+      >
+        {PLANS.filter(
+          (plan) => !compact || COMPACT_PLAN_IDS.includes(plan.id),
+        ).map((plan) => {
           // The short list on the home page must still show the Free/Pro
           // difference: whether you can see where a match was found.
           // ...and the paid plans' reporting guide and letters, so the home
@@ -139,7 +152,9 @@ export function PlanCards({ compact = false }: PlanCardsProps) {
               key={plan.id}
               data-testid={`plan-${plan.id}`}
               className={[
-                "glass relative flex flex-col rounded-card border p-7",
+                compact
+                  ? "glass relative flex flex-col rounded-card border p-7"
+                  : "glass relative flex flex-col rounded-card border p-6 xl:p-5",
                 plan.highlight
                   ? "border-[var(--border-glow)] shadow-[0_0_50px_-12px_rgb(0_210_255/0.5)] md:-my-3 md:py-10"
                   : "border-[var(--border)]",
@@ -157,10 +172,10 @@ export function PlanCards({ compact = false }: PlanCardsProps) {
                 {plan.tagline}
               </p>
 
-              <p className="mt-5 flex items-baseline gap-2">
+              <p className="mt-5 flex flex-wrap items-baseline gap-x-2">
                 <span
                   data-testid={`plan-${plan.id}-price`}
-                  className={`font-heading text-[44px] font-bold tracking-[-0.03em] ${plan.highlight ? "text-[var(--primary)]" : ""}`}
+                  className={`font-heading ${compact ? "text-[44px]" : "text-[40px]"} font-bold tracking-[-0.03em] ${plan.highlight ? "text-[var(--primary)]" : ""}`}
                 >
                   {yearly ? dollars(plan.yearlyUsd as number) : plan.price}
                 </span>
@@ -192,13 +207,23 @@ export function PlanCards({ compact = false }: PlanCardsProps) {
               </ul>
 
               {free ? (
-                <Link
-                  href="/?auth=register"
-                  className={`mt-6 inline-flex h-11 items-center justify-center ${cta}`}
-                >
-                  Create free account
-                </Link>
-              ) : config !== null && !open ? (
+                account ? (
+                  <Link
+                    href="/monitoring"
+                    data-testid="plan-free-open"
+                    className={`mt-6 inline-flex h-11 items-center justify-center ${cta}`}
+                  >
+                    Open Monitoring
+                  </Link>
+                ) : (
+                  <Link
+                    href="/?auth=register"
+                    className={`mt-6 inline-flex h-11 items-center justify-center ${cta}`}
+                  >
+                    Scan my art free
+                  </Link>
+                )
+              ) : config !== null && (!open || !config.prices[plan.planType]) ? (
                 <span
                   data-testid={`plan-${plan.id}-status`}
                   className="mt-6 inline-flex h-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 text-[14px] font-semibold text-[var(--text-muted)]"
@@ -214,7 +239,7 @@ export function PlanCards({ compact = false }: PlanCardsProps) {
                   {account === null ? "Sign up to choose" : "Choose plan"}
                 </Link>
               ) : subscribed ? (
-                account.subscription?.plan.toLowerCase() === plan.id ? (
+                account.subscription?.plan === plan.planType ? (
                   <Link
                     href="/account"
                     data-testid={`plan-${plan.id}-current`}
@@ -236,7 +261,7 @@ export function PlanCards({ compact = false }: PlanCardsProps) {
                   type="button"
                   data-testid={`plan-${plan.id}-choose`}
                   disabled={busyPlan !== null}
-                  onClick={() => void choose(plan.id as "pro" | "extra")}
+                  onClick={() => void choose(plan.id, plan.planType as PaidPlan)}
                   className={`mt-6 inline-flex h-11 items-center justify-center ${cta} disabled:opacity-60`}
                 >
                   {busyPlan === plan.id ? "Opening..." : "Choose plan"}

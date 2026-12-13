@@ -49,7 +49,7 @@ type Scene = {
 const SCENES: Scene[] = [
   {
     lines: ["Find where", "your art", "is being copied."],
-    body: "An invisible watermark and regular scans of the public web, for illustrators, photographers and designers. Free for up to 3 artworks.",
+    body: "An invisible watermark and regular scans of the public web, for illustrators, photographers and designers. Free for up to 3 artworks, no card needed.",
     still: 0,
   },
   {
@@ -64,7 +64,7 @@ const SCENES: Scene[] = [
   },
   {
     lines: ["Then we keep", "looking."],
-    body: "Scheduled scans ask Google's web detection for public pages that show your image: weekly or monthly on every plan, daily on Extra. When one finds something new, we email you a count and a link.",
+    body: "Scheduled scans ask Google's web detection for public pages that show your image: weekly or monthly on every plan, daily on Studio. When one finds something new, we email you a count and a link.",
     still: 168,
   },
   {

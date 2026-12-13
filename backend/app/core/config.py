@@ -67,6 +67,11 @@ class Settings:
         self.deep_scan_queue_enabled = os.getenv(
             "DEEP_SCAN_QUEUE", "off"
         ).strip().lower() in {"on", "true", "1", "yes"}
+        # One email to an account that signed up but never uploaded an
+        # artwork (see services/onboarding_nudge.py). Off by default.
+        self.onboarding_nudge_enabled = os.getenv(
+            "ONBOARDING_NUDGE", "off"
+        ).strip().lower() in {"on", "true", "1", "yes"}
         # A task still "running" after this long lost its worker (a deploy
         # or a crash): it is failed and the credit returned.
         self.deep_scan_stuck_minutes = max(
@@ -199,10 +204,14 @@ class Settings:
             os.getenv("PADDLE_SIGNATURE_TOLERANCE_SECONDS", "300")
         )
         # Optional: price id -> (plan, interval). When empty the app finds the
-        # four prices itself through the Paddle API (by amount and interval).
+        # eight prices itself through the Paddle API (by amount and interval).
         self.paddle_prices = {
             price_id: plan_interval
             for price_id, plan_interval in (
+                (os.getenv("PADDLE_PRICE_STARTER_MONTHLY", "").strip(), ("Starter", "month")),
+                (os.getenv("PADDLE_PRICE_STARTER_YEARLY", "").strip(), ("Starter", "year")),
+                (os.getenv("PADDLE_PRICE_PLUS_MONTHLY", "").strip(), ("Plus", "month")),
+                (os.getenv("PADDLE_PRICE_PLUS_YEARLY", "").strip(), ("Plus", "year")),
                 (os.getenv("PADDLE_PRICE_PRO_MONTHLY", "").strip(), ("Pro", "month")),
                 (os.getenv("PADDLE_PRICE_PRO_YEARLY", "").strip(), ("Pro", "year")),
                 (os.getenv("PADDLE_PRICE_EXTRA_MONTHLY", "").strip(), ("Extra", "month")),

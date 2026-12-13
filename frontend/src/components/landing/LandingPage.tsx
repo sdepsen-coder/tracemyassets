@@ -55,7 +55,7 @@ export const STEPS = [
     icon: "autorenew",
     fact: ["Schedule", "Daily, weekly or monthly"],
     title: "We keep watching",
-    body: "Choose how often your artwork is scanned automatically: daily on Extra, weekly or monthly on every plan. When a scheduled scan finds something new, we email you a count and a link.",
+    body: "Choose how often your artwork is scanned automatically: daily on Studio, weekly or monthly on every plan. When a scheduled scan finds something new, we email you a count and a link.",
   },
   {
     number: "03",

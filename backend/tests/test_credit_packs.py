@@ -56,7 +56,7 @@ def paid(
             "items": [
                 {
                     "quantity": quantity,
-                    "price": price_obj or one_time(PACK_10, "499"),
+                    "price": price_obj or one_time(PACK_10, "599"),
                 }
             ],
         },
@@ -95,20 +95,20 @@ def refund(
 
 class ClassifyPackTests(unittest.TestCase):
     def test_packs_are_found_by_amount(self) -> None:
-        self.assertEqual(paddle_billing.classify_pack(one_time("p", "499")), 10)
-        self.assertEqual(paddle_billing.classify_pack(one_time("p", "999")), 25)
-        self.assertEqual(paddle_billing.classify_pack(one_time("p", "1999")), 60)
+        self.assertEqual(paddle_billing.classify_pack(one_time("p", "599")), 10)
+        self.assertEqual(paddle_billing.classify_pack(one_time("p", "1299")), 25)
+        self.assertEqual(paddle_billing.classify_pack(one_time("p", "2699")), 60)
 
     def test_other_prices_are_not_packs(self) -> None:
         self.assertIsNone(paddle_billing.classify_pack(one_time("p", "500")))
         self.assertIsNone(
             paddle_billing.classify_pack(
-                one_time("p", "499", unit_price={"amount": "499", "currency_code": "EUR"})
+                one_time("p", "599", unit_price={"amount": "599", "currency_code": "EUR"})
             )
         )
         # A subscription price is never a pack, whatever it costs.
         self.assertIsNone(
-            paddle_billing.classify_pack(price("p", "499", "month"))
+            paddle_billing.classify_pack(price("p", "599", "month"))
         )
         self.assertIsNone(paddle_billing.classify_pack("junk"))
 
@@ -142,7 +142,7 @@ class PurchaseTests(PaddleCase):
 
     def test_bigger_pack(self) -> None:
         self.apply(
-            paid(user_id=self.user.id, price_obj=one_time(PACK_25, "999"))
+            paid(user_id=self.user.id, price_obj=one_time(PACK_25, "1299"))
         )
         self.assertEqual(self.balance(), 25)
 
@@ -274,13 +274,13 @@ class RefundTests(PaddleCase):
     def test_a_partial_label_on_a_refund_of_everything_still_takes_credits_back(
         self,
     ) -> None:
-        # Paddle called a refund of the whole US$4.99 "partial".
+        # Paddle called a refund of the whole US$5.99 "partial".
         self.apply(
             paid(
                 user_id=self.user.id,
                 txn="txn_9",
                 event_id="evt_t9",
-                grand_total="499",
+                grand_total="599",
             )
         )
         self.assertEqual(self.balance(), 20)
@@ -290,7 +290,7 @@ class RefundTests(PaddleCase):
                 txn="txn_9",
                 event_id="evt_a9",
                 kind="partial",
-                total="499",
+                total="599",
                 adjustment="adj_9",
             )
         )
@@ -304,7 +304,7 @@ class RefundTests(PaddleCase):
                 user_id=self.user.id,
                 txn="txn_8",
                 event_id="evt_t8",
-                grand_total="499",
+                grand_total="599",
             )
         )
 
@@ -340,10 +340,10 @@ class PackListTests(PaddleCase):
         response = mock.Mock()
         response.json.return_value = {
             "data": [
-                one_time(PACK_25, "999"),
-                one_time(PACK_10, "499"),
+                one_time(PACK_25, "1299"),
+                one_time(PACK_10, "599"),
                 price("pri_pro_month", "1299", "month"),
-                one_time("pri_archived", "1999", status="archived"),
+                one_time("pri_archived", "2699", status="archived"),
             ]
         }
         response.raise_for_status.return_value = None
@@ -354,8 +354,8 @@ class PackListTests(PaddleCase):
         self.assertEqual(
             packs,
             [
-                {"price_id": PACK_10, "credits": 10, "amount": 499},
-                {"price_id": PACK_25, "credits": 25, "amount": 999},
+                {"price_id": PACK_10, "credits": 10, "amount": 599},
+                {"price_id": PACK_25, "credits": 25, "amount": 1299},
             ],
         )
 

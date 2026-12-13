@@ -18,7 +18,7 @@ export const FREQUENCY_LABEL: Record<Frequency, string> = {
   monthly: "Monthly",
 };
 
-/** The server enforces this too (app/core/plan_limits.py); only Extra has daily. */
+/** The server enforces this too (app/core/plan_limits.py); only Extra (sold as Studio) has daily. */
 export function allowsDaily(planType: string): boolean {
   return planType === "Extra" || planType === "Internal";
 }

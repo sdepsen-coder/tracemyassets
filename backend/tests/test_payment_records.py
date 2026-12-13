@@ -67,14 +67,14 @@ class PaymentRecordTests(PaddleCase):
         self.assertEqual(self.balance(), 10)
 
     def test_the_same_payment_is_kept_once(self) -> None:
-        payload = with_totals(paid(user_id=self.user.id), totals("499"))
+        payload = with_totals(paid(user_id=self.user.id), totals("599"))
 
         self.apply(payload)
         self.assertEqual(self.apply(payload), "duplicate")
 
         # Paddle can also resend it under a new event id.
         again = with_totals(
-            paid(user_id=self.user.id, event_id="evt_t9"), totals("499")
+            paid(user_id=self.user.id, event_id="evt_t9"), totals("599")
         )
         self.apply(again)
 
@@ -114,7 +114,7 @@ class PaymentRecordTests(PaddleCase):
 
     def test_unfinished_payments_are_not_kept(self) -> None:
         self.apply(
-            with_totals(paid(user_id=self.user.id, status="paid"), totals("499"))
+            with_totals(paid(user_id=self.user.id, status="paid"), totals("599"))
         )
 
         self.assertEqual(self.payments(), [])
@@ -157,14 +157,14 @@ class PaymentRecordTests(PaddleCase):
         self.assertEqual(self.payments()[0].user_id, self.user.id)
 
     def test_a_refund_is_kept_against_the_payment(self) -> None:
-        self.apply(with_totals(paid(user_id=self.user.id), totals("499")))
+        self.apply(with_totals(paid(user_id=self.user.id), totals("599")))
 
         pending = refund(
             event_id="evt_a0", status="pending_approval",
             kind_event="adjustment.created",
         )
         pending["data"].update(
-            totals={"total": "499", "currency_code": "USD"},
+            totals={"total": "599", "currency_code": "USD"},
             reason="Customer asked",
             created_at="2026-10-15T09:00:00Z",
             updated_at="2026-10-15T09:00:00Z",
@@ -172,13 +172,13 @@ class PaymentRecordTests(PaddleCase):
         self.apply(pending)
 
         [row] = self.adjustments()
-        self.assertEqual((row.status, row.total), ("pending_approval", 499))
+        self.assertEqual((row.status, row.total), ("pending_approval", 599))
         self.assertEqual(row.user_id, self.user.id)
         self.assertEqual(self.balance(), 10)
 
         approved = refund(event_id="evt_a1")
         approved["data"].update(
-            totals={"total": "499", "currency_code": "USD"},
+            totals={"total": "599", "currency_code": "USD"},
             created_at="2026-10-15T09:00:00Z",
             updated_at="2026-10-15T11:00:00Z",
         )
@@ -196,7 +196,7 @@ class PaymentRecordTests(PaddleCase):
 
     def test_a_refund_without_amounts_takes_the_payments_currency(self) -> None:
         self.apply(
-            with_totals(paid(user_id=self.user.id), totals("499", currency="EUR"))
+            with_totals(paid(user_id=self.user.id), totals("599", currency="EUR"))
         )
         self.apply(refund())
 
@@ -224,7 +224,7 @@ class PaymentRecordTests(PaddleCase):
     def test_the_signed_webhook_records_the_payment(self) -> None:
         client = self._client(billing_router)
         body = json.dumps(
-            with_totals(paid(user_id=self.user.id), totals("499"))
+            with_totals(paid(user_id=self.user.id), totals("599"))
         ).encode()
 
         refused = client.post("/api/v1/billing/webhook", content=body)
@@ -267,10 +267,10 @@ def load_backfill():
 class BackfillTests(PaddleCase):
     def test_past_payments_are_recorded_page_by_page_without_credits(self) -> None:
         backfill = load_backfill()
-        first = with_totals(paid(user_id=self.user.id, txn="txn_a"), totals("499"))["data"]
+        first = with_totals(paid(user_id=self.user.id, txn="txn_a"), totals("599"))["data"]
         second = with_totals(paid(user_id=self.user.id, txn="txn_b"), totals("999"))["data"]
         adjustment = refund("txn_a")["data"]
-        adjustment["totals"] = {"total": "499", "currency_code": "USD"}
+        adjustment["totals"] = {"total": "599", "currency_code": "USD"}
         calls = []
 
         def fetch(url, params):

@@ -439,6 +439,19 @@ export function ProtectFlow() {
     }
   }
 
+  /**
+   * The first scan in one click: the same defaults the options screen starts
+   * with (a Standard scan, or a Deep scan when only credits are left, and
+   * automatic checks every week).
+   */
+  function quickScan() {
+    if (!asset || scanning) return;
+
+    trackEvent("quick_scan_clicked");
+    setStep("scan");
+    void startScan();
+  }
+
   function startOver() {
     clearFile();
     setAsset(null);
@@ -625,11 +638,34 @@ export function ProtectFlow() {
                     Download protected copy
                   </Pill>
                 )}
-                <Pill onClick={() => setStep("scan")}>
-                  Continue
-                  <Icon name="arrow_forward" className="text-[18px]" />
-                </Pill>
+                {standardAvailable || deepAvailable ? (
+                  <Pill onClick={quickScan} icon="search">
+                    Scan for copies now
+                  </Pill>
+                ) : (
+                  <Pill onClick={() => setStep("scan")}>
+                    Continue
+                    <Icon name="arrow_forward" className="text-[18px]" />
+                  </Pill>
+                )}
               </div>
+            )}
+
+            {asset && (standardAvailable || deepAvailable) && (
+              <>
+                <p className="mt-3 text-[13px] text-[var(--text-muted)]">
+                  A Standard scan with weekly automatic checks. You can change
+                  both after the first result.
+                </p>
+                <button
+                  type="button"
+                  data-testid="choose-scan-options"
+                  onClick={() => setStep("scan")}
+                  className="mt-2 text-[13px] text-[var(--text-muted)] underline transition hover:text-[var(--text)]"
+                >
+                  Choose scan options instead
+                </button>
+              </>
             )}
           </div>
         )}
@@ -706,7 +742,7 @@ export function ProtectFlow() {
                         disabled={locked}
                         onClick={() => setFrequency(option)}
                         aria-pressed={frequency === option}
-                        title={locked ? "Daily scans come with Extra" : undefined}
+                        title={locked ? "Daily scans come with Studio" : undefined}
                         className={[
                           "inline-flex h-9 items-center gap-1 rounded-xl px-4 text-[14px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
                           frequency === option
@@ -716,7 +752,7 @@ export function ProtectFlow() {
                       >
                         {locked && <Icon name="lock" className="text-[15px]" />}
                         {FREQUENCY_LABEL[option]}
-                        {locked && <span className="font-normal">· Extra</span>}
+                        {locked && <span className="font-normal">· Studio</span>}
                       </button>
                     );
                   })}

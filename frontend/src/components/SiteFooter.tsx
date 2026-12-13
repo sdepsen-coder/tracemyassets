@@ -10,6 +10,7 @@ const GROUPS: Array<{ title: string; links: Array<{ href: string; label: string 
     links: [
       { href: "/#how-it-works", label: "How it works" },
       { href: "/pricing", label: "Pricing" },
+      { href: "/pricing#plans", label: "Upgrade" },
       { href: "/help", label: "Help" },
       { href: "/support", label: "Support" },
     ],

@@ -21,8 +21,10 @@ import { removeUrlParam, trackEvent } from "@/lib/track";
 // core/plan_limits.py, max_monitored_assets). Internal has no limit.
 const ARTWORK_LIMITS: Record<string, number | null> = {
   Free: 3,
-  Pro: 40,
-  Extra: 100,
+  Starter: 10,
+  Plus: 20,
+  Pro: 30,
+  Extra: 70,
   Internal: null,
 };
 
@@ -196,7 +198,7 @@ function SubscriptionSection({ planType }: { planType: string }) {
           You are on the Free plan
           {credits !== null ? ` with ${credits} Deep scan credits` : ""}.{" "}
           <Link href="/pricing" className="text-[var(--primary)] underline">
-            See Pro and Extra
+            See the paid plans
           </Link>
           .
         </p>

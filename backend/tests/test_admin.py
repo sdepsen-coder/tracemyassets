@@ -724,7 +724,7 @@ class AdminTests(unittest.TestCase):
         })
 
     def pay(self, email, *, txn, total, billed_at=None, sub=None,
-            amount="499", currency="USD"):
+            amount="599", currency="USD"):
         price = {
             "id": f"pri_{amount}",
             "unit_price": {"amount": amount, "currency_code": "USD"},
@@ -777,8 +777,8 @@ class AdminTests(unittest.TestCase):
         self.subscribe("ann@example.com", sub="sub_a")
         self.pay("ann@example.com", txn="txn_plan", total="1299",
                  sub="sub_a", amount="1299")
-        self.pay("ann@example.com", txn="txn_pack", total="499")
-        self.refund_payment("txn_pack", total="499")
+        self.pay("ann@example.com", txn="txn_pack", total="599")
+        self.refund_payment("txn_pack", total="599")
 
         detail = self.get(f"/users/{ann}").json()
 
@@ -797,14 +797,14 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(payments["txn_plan"]["refunded"], 0)
         self.assertEqual(payments["txn_pack"]["kind"], "pack")
         self.assertEqual(payments["txn_pack"]["credits"], 10)
-        self.assertEqual(payments["txn_pack"]["refunded"], 499)
+        self.assertEqual(payments["txn_pack"]["refunded"], 599)
         self.assertEqual(
             payments["txn_pack"]["adjustments"][0]["reason"], "Asked for it"
         )
         self.assertEqual(
             detail["paid_totals"],
-            [{"currency_code": "USD", "payments": 2, "total": 1798,
-              "refunded": 499}],
+            [{"currency_code": "USD", "payments": 2, "total": 1898,
+              "refunded": 599}],
         )
 
         row = detail["user"]
@@ -887,12 +887,12 @@ class AdminTests(unittest.TestCase):
                  sub="sub_a", amount="1299")
         self.pay("bob@example.com", txn="txn_2", total="2999",
                  sub="sub_b", amount="2999")
-        self.pay("bob@example.com", txn="txn_3", total="499")
+        self.pay("bob@example.com", txn="txn_3", total="599")
         self.pay("bob@example.com", txn="txn_old", total="1299",
                  billed_at=last_month, sub="sub_b", amount="1299")
         self.pay("ann@example.com", txn="txn_eur", total="1100",
                  currency="EUR")
-        self.refund_payment("txn_3", total="499")
+        self.refund_payment("txn_3", total="599")
 
         body = self.get("/overview").json()
 
@@ -906,8 +906,8 @@ class AdminTests(unittest.TestCase):
         revenue = {r["currency_code"]: r for r in body["revenue_this_month"]}
         self.assertEqual(
             revenue["USD"],
-            {"currency_code": "USD", "payments": 3, "total": 4797,
-             "refunded": 499, "net": 4298},
+            {"currency_code": "USD", "payments": 3, "total": 4897,
+             "refunded": 599, "net": 4298},
         )
         self.assertEqual(revenue["EUR"]["total"], 1100)
         self.assertEqual(

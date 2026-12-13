@@ -148,8 +148,8 @@ const GROUPS: Group[] = [
         answer: (
           <p>
             Credits pay for Deep scans: one credit per scan. Every new
-            account gets 3 free credits, given once your email address is
-            confirmed. Pro and Extra add credits every month, and you can
+            account gets 5 free credits, given once your email address is
+            confirmed. The paid plans add credits every month, and you can
             buy credit packs on the{" "}
             <Link href="/pricing" className="text-[var(--primary)] underline">
               Pricing
@@ -166,7 +166,7 @@ const GROUPS: Group[] = [
         answer: (
           <p>
             Each artwork has its own monitoring settings: you choose the
-            frequency (daily on Extra, weekly or monthly on every
+            frequency (daily on Studio, weekly or monthly on every
             plan, Free included) and the similarity
             level at which a result is worth flagging. You can also run a
             scan yourself (within your monthly allowance of hand-started
