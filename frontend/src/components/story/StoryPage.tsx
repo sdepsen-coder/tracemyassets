@@ -8,7 +8,6 @@ import { LandingAccountMenu } from "@/components/dashboard/AccountMenu";
 import { Icon } from "@/components/dashboard/Icon";
 import { AuthEntryButton } from "@/components/landing/AuthEntryButton";
 import { FAQ, SOURCES, STEPS } from "@/components/landing/LandingPage";
-import { PlanCards } from "@/components/pricing/PlanCards";
 import { MobileMenu } from "@/components/MobileMenu";
 import { SiteFooter } from "@/components/SiteFooter";
 import { NAV_LINKS } from "@/lib/nav";
@@ -203,15 +202,16 @@ export function StoryPage() {
         <section id="pricing" className="scroll-mt-20 py-28 sm:py-40">
           <div className={WRAP}>
             <h2 className={`${H2} max-w-[16ch]`}>Start free. Upgrade when you need more.</h2>
-            <div className="mt-14">
-              <PlanCards compact />
-            </div>
+            <p className="mt-6 max-w-[52ch] text-[16px] leading-7 text-[var(--text-muted)]">
+              Free for up to 3 artworks, no card needed. Paid plans add more
+              artworks, more scans and the links to where a copy was found.
+            </p>
             <p className="mt-10 text-[15px]">
               <Link
                 href="/pricing"
                 className="underline decoration-[var(--line-strong)] underline-offset-[6px] transition-colors hover:decoration-[var(--text)]"
               >
-                Compare all plans
+                See plans and prices
               </Link>
             </p>
           </div>
