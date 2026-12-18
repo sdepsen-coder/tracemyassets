@@ -137,6 +137,16 @@ export function AuthGate({ children, landing, googleNext }: AuthGateProps) {
   const [message, setMessage] = useState("");
 
   const [googleEnabled, setGoogleEnabled] = useState(false);
+  // Google refuses sign-in inside the in-app browsers of social apps.
+  const [inAppBrowser, setInAppBrowser] = useState(false);
+
+  useEffect(() => {
+    setInAppBrowser(
+      /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Snapchat|Pinterest|LinkedInApp|Line\//i.test(
+        navigator.userAgent,
+      ),
+    );
+  }, []);
 
   const authPending = useRef(false);
   const authEpoch = useRef(0);
@@ -588,7 +598,26 @@ export function AuthGate({ children, landing, googleNext }: AuthGateProps) {
           </p>
         )}
 
-        {googleEnabled && mode !== "forgot" && (
+        {googleEnabled && mode !== "forgot" && inAppBrowser && (
+          <>
+            <p
+              data-testid="inapp-browser-note"
+              className="mt-8 rounded-xl border border-[var(--line-strong)] p-4 text-[13px] leading-6 text-[var(--text-muted)]"
+            >
+              Google does not allow sign-in inside this app&apos;s browser. Use
+              your email below, or open this page in Chrome or Safari (the
+              menu in the corner usually says &ldquo;Open in browser&rdquo;)
+              to continue with Google.
+            </p>
+            <div className="my-6 flex items-center gap-3 text-[12px] text-[var(--text-muted)]">
+              <span className="h-px flex-1 bg-[var(--border)]" />
+              or
+              <span className="h-px flex-1 bg-[var(--border)]" />
+            </div>
+          </>
+        )}
+
+        {googleEnabled && mode !== "forgot" && !inAppBrowser && (
           <>
             <a
               href={googleStartHref(googleNext)}
